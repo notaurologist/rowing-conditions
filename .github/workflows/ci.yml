@@ -1,20 +1,26 @@
 name: CI
 
-# Changes that touch only these paths can't affect lint, typecheck, or tests, so they skip CI.
+# Changes that touch only Markdown, docs, the licence or issue templates can't affect lint, typecheck,
+# or tests, so they skip CI. The last matching pattern decides. docs/DOMAIN.md is checked anyway: a test
+# reads the limits it states and compares them with the code (apps/api/src/services/domainValues.test.ts).
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "LICENSE"
-      - ".github/ISSUE_TEMPLATE/**"
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!LICENSE"
+      - "!.github/ISSUE_TEMPLATE/**"
+      - "docs/DOMAIN.md"
   pull_request:
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "LICENSE"
-      - ".github/ISSUE_TEMPLATE/**"
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!LICENSE"
+      - "!.github/ISSUE_TEMPLATE/**"
+      - "docs/DOMAIN.md"
 
 permissions:
   contents: read
