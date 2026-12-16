@@ -1,5 +1,5 @@
 name: Task
-description: A milestone task, small enough for one branch and one PR.
+description: A task small enough for one branch and one PR.
 body:
   - type: textarea
     id: summary

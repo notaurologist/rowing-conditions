@@ -50,6 +50,6 @@ docs/          Product, domain, architecture, data sources, milestones, decision
 - [`docs/DOMAIN.md`](docs/DOMAIN.md): rowing conditions and how clubs set limits
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): system design and evaluation rules
 - [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md): USGS, NWPS, and NWS APIs
-- [`docs/MILESTONES.md`](docs/MILESTONES.md): the plan to a spring launch
+- [`docs/MILESTONES.md`](docs/MILESTONES.md): how the app was built, M0 to M10 (historical)
 - [`docs/decisions/`](docs/decisions/): decision records
 - [`AGENTS.md`](AGENTS.md): rules for coding agents working in this repo
