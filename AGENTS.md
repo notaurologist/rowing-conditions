@@ -1,6 +1,6 @@
 # AGENTS.md
 
-A web app that shows rowers river flow, water temperature, wind, weather, and daylight for a specific body of water over the next 48 hours, compared against limits the user sets. Native mobile app later.
+**Launch Window** (internal name `rowing-conditions`) is a web app that shows rowers river flow, water temperature, wind, weather, and daylight for a specific body of water over the next 48 hours, compared against limits the user sets. Native mobile app later.
 
 ## Read before working
 
@@ -10,7 +10,8 @@ A web app that shows rowers river flow, water temperature, wind, weather, and da
 | `docs/DOMAIN.md` | Anything touching conditions, thresholds, units, or user-facing copy. |
 | `docs/ARCHITECTURE.md` | Any code change. |
 | `docs/DATA_SOURCES.md` | Any adapter work. Verify against official docs first. |
-| `docs/MILESTONES.md` | Picking up or scoping work. |
+| `docs/studio-settings.md` | Using a praxis skill. Where each record lives. |
+| `docs/MILESTONES.md` | Only for history: how the app was built, M0 to M10. |
 | `docs/decisions/` | Before changing a technology or pattern. Do not relitigate recorded decisions without asking. |
 
 ## Hard rules
@@ -24,7 +25,7 @@ A web app that shows rowers river flow, water temperature, wind, weather, and da
 7. **No live network calls in tests.** Use recorded fixtures.
 8. **No secrets** in code, fixtures, or logs.
 9. **Never convey status by color alone.** One exception, the owner's call: the meteogram's status strip is solid color, with the spans in words for screen readers.
-10. **Ask before** adding a dependency, changing a recorded decision, or expanding scope beyond the current milestone.
+10. **Ask before** adding a dependency, changing a recorded decision, or expanding scope beyond the issue or request in hand.
 
 ## Stack
 
@@ -59,7 +60,7 @@ Run one package's script with `pnpm --filter @rowing/api <script>` (or `@rowing/
 Fixtures live in `apps/api/test/fixtures/<source>/<name>.json` as `{ url, recordedAt, status, body }`. The recorder (`apps/api/scripts/record-fixtures.ts`) builds its URLs with the adapter's own request builders and sends no API key. Biome skips fixtures so re-recording doesn't churn formatting.
 ## Conventions
 
-- Small, focused changes. One milestone task per branch or PR.
+- Small, focused changes. One issue or task per branch or PR.
 - Tests alongside every change; evaluation and unit logic need exhaustive tests.
 - Name things by domain terms from `DOMAIN.md` (flow, gauge height, rule set, boat class, threshold).
 - No `any` without a comment explaining why.
@@ -68,9 +69,10 @@ Fixtures live in `apps/api/test/fixtures/<source>/<name>.json` as `{ url, record
 
 ## Tracking work
 
-Work is tracked in GitHub issues, grouped into milestones that match `docs/MILESTONES.md`.
+Work is tracked in GitHub issues. The build milestones (M0 to M10) are finished; work now arrives as single issues or straight from the owner.
 
-- Pick up the lowest-numbered open issue in the earliest open milestone, skipping any that say "Blocked by #n" while #n is open. Issue bodies list docs to read and acceptance criteria.
+- Work on the issue or request in front of you. Issue bodies list docs to read and acceptance criteria. Skip any issue that says "Blocked by #n" while #n is open.
 - Issues labeled `decision` need the owner's call. Research and propose; do not decide.
 - Reference the issue in the PR with `Closes #n`.
 - If work turns up a new task or question, open an issue for it instead of expanding the current PR.
+- Questions for the owner, things you could not check (a real phone, the installed PWA, a live case), and defaults you chose that he might want to change go on the pinned issue #154 ("Waiting on Jason"), each with what shipped. A PR description alone is not enough: it drops out of sight once merged.

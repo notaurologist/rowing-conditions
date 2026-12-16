@@ -1,6 +1,6 @@
 # Milestones
 
-Status: Draft v0.2
+Status: Historical. M0 to M10 are finished (December 2026). This file records how the app was built; new work is tracked in GitHub issues (see AGENTS.md, Tracking work).
 
 Target: usable by the owner and a few people they share it with in February, launched as the spring season opens (March to April). Roughly 10 to 20 hours per week.
 
