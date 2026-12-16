@@ -108,7 +108,7 @@ The rule set editor shows a few of these, checked against their sources in Octob
 
 ## How the app applies limits
 
-Club policies are written for people reading a thermometer or a gauge page, so they leave details open that software has to settle. These are the conventions the app uses. The exact rules and constants are in `ARCHITECTURE.md` under "Evaluation."
+Club policies are written for people reading a thermometer or a gauge page, so they leave details open that software has to settle. These are the conventions the app uses. The exact rules and constants are in `ARCHITECTURE.md` under "Evaluation." The maximum ages, the 3-hour hold and the 25% set-aside below are checked against the code by `apps/api/src/services/domainValues.test.ts`, so change the sentence and the constant together.
 
 ### A value exactly at the limit
 
