@@ -11,3 +11,6 @@ Ship an installable PWA first. Keep business logic in `packages/core` and the AP
 ## Consequences
 - No notifications in the MVP.
 - Path to notifications: accounts, server-stored thresholds, scheduled jobs, push.
+
+## Outcome
+- 2026-10-26: Installable PWA with offline last-loaded data shipped (#33, #94). Not checked on an installed PWA since the rename (#154). Native app and notifications: no outcome yet.

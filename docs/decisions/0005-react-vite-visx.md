@@ -11,3 +11,6 @@ React single-page app built with Vite. visx for charts. TanStack Query for serve
 ## Consequences
 - Full control over the timeline chart and real D3 experience.
 - More work than an off-the-shelf chart library; visx has a smaller community and has had slower maintenance at times. Observable Plot or Recharts are fallbacks.
+
+## Outcome
+- Built and kept. The chart uses only `@visx/scale` and `@visx/shape`; Leaflet was added for the wind map (#149, 2026-10-28).

@@ -11,3 +11,6 @@ Store and transmit SI (m³/s, m, °C, m/s). Adapters convert on ingest; clients 
 ## Consequences
 - One canonical unit per metric everywhere in the codebase.
 - Conversions must be exhaustively tested.
+
+## Outcome
+- Built (#8) and kept. No later change on record.

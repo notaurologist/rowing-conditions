@@ -12,3 +12,6 @@ Fetch from sources when requested, cache normalized results in Postgres with per
 - Simple infrastructure; no workers.
 - First request for a location is slower.
 - Notifications will require scheduled jobs; revisit then.
+
+## Outcome
+- Kept; still no scheduled jobs. 2026-10-27: the forecast archive only holds forecasts fetched while someone had the app open, so it has gaps (#138). Notifications not built: no outcome yet for that part.

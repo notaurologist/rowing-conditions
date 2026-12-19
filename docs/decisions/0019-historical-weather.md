@@ -38,3 +38,6 @@ Checked October 26, 2026 against each provider's docs and live requests for Turn
 - **Not verified:**
   - In the sample, chance of rain was 14% from NBM, HRRR, and GFS alike. How Open-Meteo derives chance of rain for each model isn't documented on the pages checked.
   - IEM states no rate limits. The recorder should still space its requests.
+
+## Outcome
+- 2026-10-26 to 27: Built (#109, #110) and used for the five replays (#118). They found the day-ahead wind forecast too low on 2026-05-05, and their findings led to the 3-hour hold and the 25% set-aside (#117, #82).

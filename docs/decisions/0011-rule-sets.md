@@ -12,3 +12,6 @@ Limits live in named rule sets, usually one per club. Each rule set defines its 
 - Supersedes the fixed `small | large` boat class in early drafts.
 - UI copy names the rule set ("within Club A's limits"), never "go / no go."
 - Natural path to club-published rule sets once accounts exist.
+
+## Outcome
+- 2026-10-26: Built with side-by-side status (#29, #30) and each rule set's own flow gauge (#84). Kept through the #148 trim. Club-published rule sets: no outcome yet (no accounts).
