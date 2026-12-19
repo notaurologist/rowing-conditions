@@ -140,15 +140,15 @@ For the current hour, a real measurement replaces the forecast: the gauge's late
 - **Recency:** only a measurement taken in the current hour or the one before counts. An older reading served from a cache doesn't stand in for now.
 - **Newer forecasts win:** a forecast issued after the measurement keeps its value.
 
-(Decided in issue #75, October 2026.)
+(Decided in issue #75, October 2026; decision 0025.)
 
 ### Flagged readings
 
-USGS marks recent data as provisional. That is normal and does not affect evaluation. Some qualifiers mean the value itself is unreliable: ice-affected discharge, equipment malfunction, and estimated values. Estimated values are common during ice periods. Those readings are shown with their qualifier, but evaluation treats them as unknown. While a gauge reports estimates, a flow limit can stay unknown for weeks in winter; revisit this during backtesting (M9) if that turns out to hide too much. (Decided in issue #41, October 2026.)
+USGS marks recent data as provisional. That is normal and does not affect evaluation. Some qualifiers mean the value itself is unreliable: ice-affected discharge, equipment malfunction, and estimated values. Estimated values are common during ice periods. Those readings are shown with their qualifier, but evaluation treats them as unknown. While a gauge reports estimates, a flow limit can stay unknown for weeks in winter; revisit this during backtesting (M9) if that turns out to hide too much. (Decided in issue #41, October 2026; decision 0022.)
 
-USGS also flags maintenance, flood damage, backwater, a rating still being developed, debris, dam failure, test data, and values below what's shown ("less than", "below minimum"). These count as unreliable too, and so does any code the app doesn't recognize, so a new USGS code can never let a doubtful value through. Only codes known to be informational, such as "discontinued" or "regulated", are ignored. A "less than" value matters most for low-water minimums: the true flow is lower than the number shown. The full code table is in `DATA_SOURCES.md`. (Decided in issue #13, October 2026.)
+USGS also flags maintenance, flood damage, backwater, a rating still being developed, debris, dam failure, test data, and values below what's shown ("less than", "below minimum"). These count as unreliable too, and so does any code the app doesn't recognize, so a new USGS code can never let a doubtful value through. Only codes known to be informational, such as "discontinued" or "regulated", are ignored. A "less than" value matters most for low-water minimums: the true flow is lower than the number shown. The full code table is in `DATA_SOURCES.md`. (Decided in issue #13, October 2026; decision 0021.)
 
-Negative flow means the river is running backward. USGS 01161280 at Northfield reports it often, from the Northfield Mountain pumped-storage station and the Turners Falls dam pool. The app shows the value with "Flowing backward" and never compares it against a limit, max or min, so those hours are unknown with that reason. (Decided in issue #116, October 2026.)
+Negative flow means the river is running backward. USGS 01161280 at Northfield reports it often, from the Northfield Mountain pumped-storage station and the Turners Falls dam pool. The app shows the value with "Flowing backward" and never compares it against a limit, max or min, so those hours are unknown with that reason. (Decided in issue #116, October 2026; decision 0030.)
 
 ### Limits the location cannot check
 
@@ -167,7 +167,7 @@ So the app treats light as context by default:
 
 ### Fog
 
-Fog is shown as context, like light, and never changes whether an hour is within limits (decided in #42, October 2026):
+Fog is shown as context, like light, and never changes whether an hour is within limits (decided in #42, October 2026; decision 0032):
 
 - **The forecaster's call:** the NWS forecast's weather layer names fog with a coverage word ("patchy", "areas", "widespread"). Each hour shows it in words, for example "Patchy fog (NWS)". An hour the layer doesn't cover is "fog forecast unknown", never "no fog". Dense Fog Advisories already show under alerts.
 - **Dew point gap:** air temperature minus dew point, shown with the air temperature. Radiation fog forms as air cools to its dew point, so a small gap is one input to fog. No credible source gives a threshold that turns it into "fog likely", so the app shows the number only.

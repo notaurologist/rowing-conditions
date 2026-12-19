@@ -1,7 +1,7 @@
 # Product Spec
 
 Status: Draft v0.2
-Name: Launch Window (decided in #43, October 2026). Internal names (repository, packages, storage keys) stay `rowing-conditions`.
+Name: Launch Window (decided in #43, October 2026; decision 0031). Internal names (repository, packages, storage keys) stay `rowing-conditions`.
 
 ## Overview
 
@@ -57,15 +57,15 @@ Implications for all features and copy:
 
 The centerpiece of the product. The main screen leads with the answer (the next window within the selected rule set's limits), then the chart. The chart carries the rest: when each limit is reached and why an hour is outside are read from the rows, not written out.
 
-The chart is a **rowing meteogram**: every element on one shared time axis, each in its customary form, so nothing has to be switched on to be seen (decided in #77, October 2026).
+The chart is a **rowing meteogram**: every element on one shared time axis, each in its customary form, so nothing has to be switched on to be seen (decided in #77, October 2026; decision 0024).
 
 - **River flow** as a hydrograph, wind as a band from sustained speed to gusts with direction arrows, air and water temperature as lines, and rain chance as bars.
 - **Limits:** each limit is a line on its row, and the space between the forecast and the limit is filled: a light tint for the room left, red where the forecast is past it.
 - **Degrees of certainty** (decision 0020): every status rests on forecasts that can be wrong, and every answer says so: "Forecasts can be wrong. Check conditions on the water before you go." Where the app has a named reason to doubt a value, such as a flow forecast that doesn't match the gauge, hours that meet every limit on it are **probably within**: offered as a window ("Probably within limits tomorrow, 7 AM to 2 PM"), with a one-line reason ("The flow forecast doesn't match the gauge."), drawn in a lighter green with dashed window edges. When no hour is within and some are unknown, the answer says "No hours known to be within", not "No hours within".
-- **Status:** a strip above the rows shows each span within, probably within, outside or unknown in solid color only: green within, light green probably within, light red outside, gray unknown. It covers the same dawn-to-dusk periods as the windows, cut to the minute, so night is blank and its edges match the window edges. Screen readers get the spans in words. The strip is the one exception to hard rule 9 (the owner's call, October 27, 2026; textures and words were removed). Before that, #91 had replaced ✓ and ✕ because a check mark reads as approval. With several rule sets attached, each gets its own strip, and the rows draw the selected one's limits.
+- **Status:** a strip above the rows shows each span within, probably within, outside or unknown in solid color only: green within, light green probably within, light red outside, gray unknown. It covers the same dawn-to-dusk periods as the windows, cut to the minute, so night is blank and its edges match the window edges. Screen readers get the spans in words. The strip is the one exception to hard rule 9 (the owner's call, October 2026, decision 0035; textures and words were removed). Before that, #91 had replaced ✓ and ✕ because a check mark reads as approval. With several rule sets attached, each gets its own strip, and the rows draw the selected one's limits.
 - **Windows** within the rule set's limits are marked by edges through the rows, dashed for a probable window.
 - **Latest measurements** are shown as dots against the forecast lines, so a forecast that has drifted from what's measured is visible. The lines start at the first forecast hour rather than joining the dot. A measurement far off the forecast's scale sits at the row's edge with an arrow.
-- **Fog** is the NWS forecaster's call for each hour, in words ("Patchy fog (NWS)"), in the readout, with the air temperature's gap to the dew point. Context only, like light (decided in #42).
+- **Fog** is the NWS forecaster's call for each hour, in words ("Patchy fog (NWS)"), in the readout, with the air temperature's gap to the dew point. Context only, like light (decided in #42; decision 0032).
 - **Light level** is shaded (twilight, night) from the exact civil dawn, sunrise, sunset and civil dusk. Light is context: crews often row before sunrise with lights, so it does not change whether an hour is within limits unless a rule set sets a hard daylight window.
 - **Readout:** one readout line shows every row's value and its margin to the limit at any hour, by pointer or by slider.
 - **Wind map:** under the chart, a small, muted map of the location with arrows pointing where the wind blows at the readout's hour, and the wind in words, so head, cross and tail wind can be read against the water. No course to set. Context only, like light. Calm or an unknown direction draws no arrows and says which.
