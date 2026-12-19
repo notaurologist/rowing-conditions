@@ -79,7 +79,7 @@ These are the codes seen across about 25,000 latest readings for flow, gauge hei
 
 Most reliability codes come with a null value, so those readings are already `missing`.
 
-**Decided in #13:**
+**Decided in #13 (decision 0021):**
 - The codes marked `unreliable` above map to the internal disqualifying qualifier `unreliable`.
 - Any code not listed here is also treated as `unreliable`, and the adapter logs it so the table can be updated. The same applies to an `approval_status` other than `Provisional` or `Approved`.
 - Only the codes marked "ignore" are dropped.
@@ -163,7 +163,7 @@ Verified against the live API on October 25, 2026 (issue #19).
 3. `GET /alerts/active?point={lat},{lon}` returns `{ features: [...] }`. Each alert's `properties` include `id`, `event`, `headline`, `severity`, `onset`, `ends`, `expires` and `effective`. `ends` can be null, so fall back to `expires`.
 4. **Current observations:** `GET /gridpoints/{office}/{x},{y}/stations` lists observation stations nearest first, followed by `GET /stations/{id}/observations/latest`. Each value is `{ unitCode, value, qualityControl }`, and `windGust` is null when there's no gust. The nearest station to Turners Falls is Orange Municipal Airport (`KORE`), 22 km away.
 
-### Current conditions: decided in #19
+### Current conditions: decided in #19 (decision 0023)
 
 Current weather comes from the **nearest station's latest observation, if it's within 30 km and no more than 2 hours old**. The UI labels it with the station name and distance, and takes freshness from its `timestamp`. Otherwise, current weather is the grid forecast's value for the current hour, labeled as a forecast.
 
