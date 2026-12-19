@@ -11,3 +11,6 @@ Build the USGS adapter only against Water Data APIs v1.
 ## Consequences
 - Many online examples use the old API or v0 paths; agents must not copy them.
 - Sources: https://waterdata.usgs.gov/blog/wdfn-waterservices-degradation/ and https://waterdata.usgs.gov/blog/api-v1-release/
+
+## Outcome
+- Built (#13, #15) and kept. Legacy retirement (early 2027) has not happened yet.

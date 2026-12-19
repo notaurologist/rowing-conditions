@@ -20,3 +20,7 @@ Hard rule 2 in AGENTS.md becomes: missing data is never treated as acceptable; a
 - A fourth status in evaluation, windows, periods and every place that shows status, with its own label and texture so it isn't told apart by color alone.
 - Other reasons for doubt can become further degrees of the same thing later, for example a forecast far ahead or a station far away, each with its own named reason.
 - Decision 0001 stands: the app reports conditions against the rower's limits and never says safe or unsafe. "Probably within" is a statement about the data, not a recommendation.
+
+## Outcome
+- 2026-10-27: Built in #147 and kept. Every answer ends with "Forecasts can be wrong. Check conditions on the water before you go."
+- 2026-10-28: #148 made the status strip solid color with no texture or words (spans in words for screen readers only), as Jason's call; AGENTS.md hard rule 9 now names that exception. The probable window keeps its one-line reason ("The flow forecast doesn't match the gauge."). No live case of a probable window as the headline yet (#154).

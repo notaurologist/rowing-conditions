@@ -11,3 +11,6 @@ Single repo with pnpm workspaces: `apps/api`, `apps/web`, `packages/core`, and l
 ## Consequences
 - Shared types and logic across server and clients.
 - One toolchain for agents to learn.
+
+## Outcome
+- 2026-10-25: Built (#3) and kept. `apps/mobile` not started: no outcome yet for that part.

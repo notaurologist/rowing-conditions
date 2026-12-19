@@ -43,3 +43,7 @@ Free-tier terms as of October 26, 2026, from each provider's own pages:
   - Send only unhandled exceptions, at most one per distinct error per instance per hour. Warnings such as an unknown unit can fire on every request for a gauge and would use up 5,000 events a month.
   - The Hono integration collects IP addresses, request bodies, and URL query strings by default. Here the query strings are rowers' coordinates and place searches, so all three must be turned off. Tracing, profiling, Sentry logs, and console capture stay off.
   - `@sentry/node` sets up OpenTelemetry instrumentation, which may add to cold starts. Measure before adopting.
+
+## Outcome
+- 2026-10-26: Built and kept. Cache warnings recorded locations in `error_events` (#113), fixed the same day (#115).
+- 2026-10-27: Database calls bounded by a time limit so a silent database can't hold a request (#122, #126); a refused connection now logs its error code (#127, #129). Sentry not revisited; the testers who would have triggered it were dropped (#125).

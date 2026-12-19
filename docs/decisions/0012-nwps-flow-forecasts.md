@@ -12,3 +12,7 @@ Add an NWPS adapter in the MVP. Where a gauge has a forecast, the timeline evalu
 - One more adapter and milestone (M2b).
 - Gauges must be linked across USGS and NWPS to avoid duplicates.
 - NWPS has no historical observations, so backtesting stays on USGS data.
+
+## Outcome
+- 2026-10-26 and 27: At Montague (MNTM3) NWPS's forecast ran about half the gauge one day and about double the next, likely from dam and pumped-storage releases (#82). Since #131 (2026-10-27) a forecast more than 25% off the latest reading is set aside; since 0020 hours that meet every limit on it are "probably within".
+- 2026-10-27: Jason chose to keep each fetched NWPS forecast for 90 days to measure how often it misses (#81, #138). Using them in replays is still open (#139).

@@ -24,3 +24,6 @@ M0 needs three choices before scaffolding (issue #2). Facts as of October 25, 20
 - Contributors need Node 26 and, from M4, Docker.
 - M0's acceptance check (`pnpm install && pnpm test && pnpm dev` on a fresh clone) has no database step.
 - Exact package versions are recorded separately when M0 scaffolds the workspace (issue #3).
+
+## Outcome
+- Node 26 superseded by 0017 and the test-database part by 0016 (both October 2026). Zod 4 kept (4.6.7); Docker Compose `postgres:18` kept for local development.

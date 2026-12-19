@@ -14,3 +14,6 @@ From M4 on, the caching service and `/conditions` route tests need a database. 0
 - `pnpm check` and the pre-push hook run anywhere, with no Docker.
 - Tests run real Postgres SQL and the real migrations and constraints. PGlite differs from the production server in some ways: one connection, and limited extension support. Anything that depends on those differences gets a manual check against Docker Postgres.
 - Adds one dev dependency.
+
+## Outcome
+- Kept; 947 tests on 2026-12-16 with no Docker. Under a load average over 100, database tests timed out locally (#155).

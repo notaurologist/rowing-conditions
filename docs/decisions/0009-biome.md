@@ -11,3 +11,6 @@ Use Biome.
 ## Consequences
 - Less config for agents to manage.
 - Smaller rule ecosystem than ESLint; switch if a needed rule is missing.
+
+## Outcome
+- Kept (Biome 2.6.3). No missing rule has come up.

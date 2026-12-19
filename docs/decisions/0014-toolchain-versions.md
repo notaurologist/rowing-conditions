@@ -1,6 +1,6 @@
 # 0014: Toolchain versions at M0
 
-Status: Accepted (October 2026)
+Status: Accepted (October 2026). The Node 26 part is superseded by 0017.
 
 ## Context
 M0 pins exact versions (decision 0002). Several tools have had major releases since the docs were written, so agents relying on memory will reach for the wrong APIs.
@@ -26,3 +26,6 @@ Added later with their own tickets: Zod 4 (0013), Vitest and Biome (#4), Drizzle
 - TypeScript settings that follow from Node type stripping: `erasableSyntaxOnly` (no enums or parameter properties), `allowImportingTsExtensions`, and relative imports written with `.ts`.
 - Workspace packages export their `src/*.ts` directly. Node resolves the pnpm symlink to the real path, so type stripping works across packages (checked by importing `@rowing/core` from `apps/api`).
 - Check each tool's docs for the installed major before relying on remembered APIs.
+
+## Outcome
+- 2026-10-26: Node 26 replaced by Node 24 for Vercel (0017, #96). The Vercel entry is `vercel.mjs` re-exporting `vercel.ts`, because Vercel's builder type-checks a `.ts` entry through TypeScript's JS API, which TypeScript 7 lacks (#111). The other pinned versions in the table are unchanged as of 2026-12-19.

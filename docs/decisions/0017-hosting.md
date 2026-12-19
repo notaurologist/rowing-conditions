@@ -43,3 +43,7 @@ Free-tier terms as of October 26, 2026, from each provider's own docs:
   - Services routing passes the `/api` prefix through to the API, which is why `vercel.ts` mounts the app under `/api`.
   - Services builds the pnpm workspace, including `apps/api`'s dependency on `packages/core`.
 - **Reversible.** Only the entry file and project config are Vercel-specific. Render with Neon remains a fallback that needs no other code changes.
+
+## Outcome
+- 2026-10-26: Deployed (#34); cold start 1.82 s for the first conditions request after 17 minutes idle. Kept.
+- 2026-10-27: Jason dropped formal testers and the feedback channel (#125, #39, #40). No usage re-check after the first week is on record.
