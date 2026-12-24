@@ -64,6 +64,8 @@ describe('replayCase', () => {
     expect(r.conditions.currentBasis).toBe('forecast');
     expect(r.conditions.station).toBeUndefined();
     expect(r.conditions.forecast[0]?.provenance.airTemp?.kind).toBe('forecast');
+    const airTemp = r.conditions.current.find((x) => x.metric === 'airTemp');
+    expect(airTemp?.forecastUpdatedAt).toBe('2026-05-15T09:00:00.000Z');
   });
 
   it('dates the forecast an hour before the replay time', async () => {

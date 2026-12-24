@@ -1,6 +1,8 @@
 import {
   type Alert,
   distanceKm,
+  type FogEntry,
+  FogKind,
   ForecastPoint,
   isValueInRange,
   type Metric,
@@ -62,11 +64,16 @@ const gridSeries: Record<WeatherMetric, NumericSeries> = {
   dewPoint: 'dewpoint',
 };
 
-// The fog in an interval's weather words: its coverage ("patchy", "areas"), or null for none.
-// Fog without a coverage word is still fog.
-function fogIn(entries: readonly { coverage: string | null; weather: string | null }[]) {
-  const fog = entries.find((e) => e.weather === 'fog');
-  return fog ? (fog.coverage ?? 'unspecified') : null;
+// The fog in an interval's weather words: every entry that is some kind of fog, freezing fog
+// first, or none. Fog without a coverage word is still fog.
+function fogIn(
+  entries: readonly { coverage: string | null; weather: string | null }[],
+): FogEntry[] {
+  return FogKind.options.flatMap((kind) =>
+    entries
+      .filter((e) => e.weather === kind)
+      .map((e) => ({ kind, coverage: e.coverage || 'unspecified' })),
+  );
 }
 
 const severities = ['Extreme', 'Severe', 'Moderate', 'Minor', 'Unknown'] as const;
@@ -158,7 +165,7 @@ export function createNwsAdapter(options: NwsAdapterOptions): WeatherSource {
     }
     const fogByHour = props.weather
       ? expandToHours(props.weather.values.map((v) => ({ ...v, value: fogIn(v.value) })))
-      : new Map<string, string | null>();
+      : new Map<string, FogEntry[]>();
 
     const start = Math.floor(now().getTime() / HOUR) * HOUR;
     const points: ForecastPoint[] = [];
@@ -172,7 +179,10 @@ export function createNwsAdapter(options: NwsAdapterOptions): WeatherSource {
       }
       // An hour the weather layer doesn't cover has no fog field: unknown, not "no fog".
       const fog = fogByHour.get(time);
-      if (fog !== undefined) point.fog = fog;
+      if (fog !== undefined) {
+        point.fog = fog[0]?.coverage ?? null;
+        if (fog.length > 0) point.fogEntries = fog;
+      }
       points.push(ForecastPoint.parse(point));
     }
     return { ok: true, data: points };
@@ -271,10 +281,12 @@ export function createNwsAdapter(options: NwsAdapterOptions): WeatherSource {
         Metric,
         number | null,
       ][]) {
+        const updatedAt = hour?.provenance[metric]?.asOf;
         readings.push({
           metric,
           value,
           observedAt: hour?.time ?? fetchedAt,
+          ...(updatedAt ? { forecastUpdatedAt: updatedAt } : {}),
           fetchedAt,
           source: 'nws',
           sourceRef: `${gridId}/${gridX},${gridY}`,

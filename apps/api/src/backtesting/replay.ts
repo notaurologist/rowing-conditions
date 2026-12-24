@@ -507,14 +507,18 @@ function replaySources(input: SourceInput): {
         }
       }
       const hour = forecast(1)[0];
-      const readings: Reading[] = Object.entries(hour?.values ?? {}).map(([metric, value]) => ({
-        metric: metric as Metric,
-        value,
-        observedAt: hour?.time ?? fetchedAt,
-        fetchedAt,
-        source: 'nws',
-        sourceRef: `open-meteo:${FORECAST_MODEL}`,
-      }));
+      const readings: Reading[] = Object.entries(hour?.values ?? {}).map(([metric, value]) => {
+        const updatedAt = hour?.provenance[metric as Metric]?.asOf;
+        return {
+          metric: metric as Metric,
+          value,
+          observedAt: hour?.time ?? fetchedAt,
+          ...(updatedAt ? { forecastUpdatedAt: updatedAt } : {}),
+          fetchedAt,
+          source: 'nws',
+          sourceRef: `open-meteo:${FORECAST_MODEL}`,
+        };
+      });
       return { ok: true, data: { basis: 'forecast', readings } };
     },
     // Alerts aren't recorded.

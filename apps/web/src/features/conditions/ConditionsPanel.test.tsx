@@ -60,6 +60,60 @@ describe('ConditionsPanel', () => {
     expect(t).toContain("Stale: older than 3 h, so it isn't compared against limits.");
   });
 
+  describe('weather taken from the forecast (#164)', () => {
+    const forecastBased = (forecastUpdatedAt?: string) => {
+      const conditions = base();
+      conditions.currentBasis = 'forecast';
+      delete conditions.station;
+      conditions.current = conditions.current.filter((r) => r.source === 'nws');
+      for (const r of conditions.current) {
+        r.observedAt = '2026-10-26T02:00:00.000Z';
+        if (forecastUpdatedAt) r.forecastUpdatedAt = forecastUpdatedAt;
+      }
+      return conditions;
+    };
+
+    it('says which hour it is for and when it was updated, never that it was observed', () => {
+      const t = text(render(forecastBased('2026-10-25T20:20:00.000Z')));
+      expect(t).toContain('NWS forecast · For 10:00 PM, updated 4:20 PM (6 h ago)');
+      expect(t).not.toContain('Observed');
+      expect(t).not.toContain('Stale');
+    });
+
+    it('flags a forecast updated too long ago', () => {
+      const t = text(render(forecastBased('2026-10-25T12:05:00.000Z')));
+      expect(t).toContain('For 10:00 PM, updated 8:05 AM (14 h 15 min ago)');
+      expect(t).toContain(
+        "Stale: the forecast was updated more than 12 h ago, so it isn't compared against limits.",
+      );
+    });
+
+    it('says when a copy kept from before has no update time', () => {
+      const old = ConditionsResponse.parse(forecastBased()) as Conditions;
+      expect(text(render(old))).toContain('NWS forecast · For 10:00 PM, update time unknown');
+    });
+  });
+
+  it('gives the age of the last data from a stale source, when it has one', () => {
+    const conditions = base();
+    conditions.sources = [
+      { id: 'nwps', status: 'stale', message: 'timed out' },
+      {
+        id: 'nws',
+        status: 'stale',
+        fetchedAt: '2026-10-26T02:09:00.000Z',
+        message: 'HTTP 503',
+      },
+    ];
+    const t = text(render(conditions));
+    expect(t).toContain(
+      "Couldn't reach the National Weather Service. Showing its last data, fetched 11 min ago. (HTTP 503)",
+    );
+    expect(t).toContain(
+      "Couldn't reach the National Water Prediction Service. Showing its last data. (timed out)",
+    );
+  });
+
   it('never calls conditions safe or unsafe', () => {
     expect(text(render()).toLowerCase()).not.toMatch(/\bsafe\b|\bunsafe\b|go out|no go/);
   });

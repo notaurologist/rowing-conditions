@@ -27,18 +27,36 @@ function Freshness({
   timeZone: string | null;
 }) {
   if (!row.observedAt) return null;
-  const verb = row.kind === 'forecast' ? 'Forecast for' : 'Observed';
-  const when = `${verb} ${formatTime(row.observedAt, now, timeZone)} (${formatAge(row.observedAt, now)})`;
-  return <span>{when}</span>;
+  const at = (time: string) => formatTime(time, now, timeZone);
+  if (row.kind === 'forecast') {
+    // The hour it's for says nothing about how old the forecast is, so its update time is given too.
+    const updated = row.forecastUpdatedAt
+      ? `updated ${at(row.forecastUpdatedAt)} (${formatAge(row.forecastUpdatedAt, now)})`
+      : 'update time unknown';
+    return (
+      <span>
+        For {at(row.observedAt)}, {updated}
+      </span>
+    );
+  }
+  return (
+    <span>
+      Observed {at(row.observedAt)} ({formatAge(row.observedAt, now)})
+    </span>
+  );
 }
 
 function FreshnessFlag({ row }: { row: ConditionRow }) {
   if (row.freshness === 'stale' && row.kind) {
     const limit = maxAgeHours[row.metric][row.kind];
+    const age =
+      row.kind === 'forecast'
+        ? `the forecast was updated more than ${limit} h ago`
+        : `older than ${limit} h`;
     return (
       <p className="flag">
         <span aria-hidden="true">⚠ </span>
-        Stale: older than {limit} h, so it isn't compared against limits.
+        Stale: {age}, so it isn't compared against limits.
       </p>
     );
   }

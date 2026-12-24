@@ -158,14 +158,14 @@ Verified against the live API on October 25, 2026 (issue #19).
    - `windDirection`: `wmoUnit:degree_(angle)`
    - `probabilityOfPrecipitation`: `wmoUnit:percent`. Convert to a 0–1 fraction.
    - `dewpoint`: `wmoUnit:degC`.
-   - `weather`: no `uom`. Each value is a list of `{ coverage, weather, intensity, visibility, attributes }`; `weather` is `"fog"`, `"rain"` and so on, and an entry with `weather: null` means none. Coverage words seen: `patchy`, `areas`, `widespread`, `slight_chance`, `chance`, `likely`, `definite` (Medford, OR, October 27, 2026, recorded as `nws/grid-mfr-90-80`).
+   - `weather`: no `uom`. Each value is a list of `{ coverage, weather, intensity, visibility, attributes }`; `weather` is `"fog"`, `"rain"` and so on (the API's OpenAPI spec lists three kinds of fog: `fog`, `freezing_fog` and `ice_fog`, checked December 24, 2026), and an entry with `weather: null` means none. Coverage words seen: `patchy`, `areas`, `widespread`, `slight_chance`, `chance`, `likely`, `definite` (Medford, OR, October 27, 2026, recorded as `nws/grid-mfr-90-80`).
    - The data covers `validTimes`, here 7½ days from 13:00Z.
 3. `GET /alerts/active?point={lat},{lon}` returns `{ features: [...] }`. Each alert's `properties` include `id`, `event`, `headline`, `severity`, `onset`, `ends`, `expires` and `effective`. `ends` can be null, which means NWS gave no end time. `expires` is when the message lapses, not when the event ends, so never use it as the end: on December 24, 2026 a Flood Warning had an `onset` a day after its `expires` (#161).
 4. **Current observations:** `GET /gridpoints/{office}/{x},{y}/stations` lists observation stations nearest first, followed by `GET /stations/{id}/observations/latest`. Each value is `{ unitCode, value, qualityControl }`, and `windGust` is null when there's no gust. The nearest station to Turners Falls is Orange Municipal Airport (`KORE`), 22 km away.
 
 ### Current conditions: decided in #19 (decision 0023)
 
-Current weather comes from the **nearest station's latest observation, if it's within 30 km and no more than 2 hours old**. The UI labels it with the station name and distance, and takes freshness from its `timestamp`. Otherwise, current weather is the grid forecast's value for the current hour, labeled as a forecast.
+Current weather comes from the **nearest station's latest observation, if it's within 30 km and no more than 2 hours old**. The UI labels it with the station name and distance, and takes freshness from its `timestamp`. Otherwise, current weather is the grid forecast's value for the current hour, labeled as a forecast, and its freshness comes from the grid's `updateTime` (#164).
 
 The reasons: a nearby station measures conditions rather than predicting them, but stations are mostly airports, can be far from the water, and report late (Chicopee's latest was 2 hours old). The thresholds are starting values to tune in M9. Evaluation is unaffected: it uses the hourly forecast throughout, as before.
 

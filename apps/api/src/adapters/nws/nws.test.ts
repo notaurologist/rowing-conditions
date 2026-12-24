@@ -243,6 +243,32 @@ describe('getCurrent', () => {
     expect(wind).toMatchObject({ observedAt: '2026-10-26T02:00:00.000Z', sourceRef: 'BOX/20,103' });
   });
 
+  it("gives forecast values the forecast's update time, as the hourly forecast does (#164)", async () => {
+    const later = new Date('2026-10-26T02:30:00Z');
+    const body = loadFixture('nws/grid-box-20-103').body as { properties: { updateTime: string } };
+    body.properties.updateTime = '2026-10-25T07:00:00-05:00';
+    const old = [{ path: '/gridpoints/BOX/20,103', respond: json(body) }];
+    const { nws } = adapter(routes(old), later);
+    const [current, hourly] = [
+      await nws.getCurrent(LAT, LON),
+      await nws.getHourlyForecast(LAT, LON, 1),
+    ];
+    if (!current.ok || !hourly.ok) throw new Error('expected ok');
+    expect(current.data.basis).toBe('forecast');
+    expect(current.data.readings.length).toBeGreaterThan(0);
+    for (const r of current.data.readings) {
+      expect(r.observedAt).toBe('2026-10-26T02:00:00.000Z');
+      expect(r.forecastUpdatedAt).toBe('2026-10-25T12:00:00.000Z');
+      expect(hourly.data[0]?.provenance[r.metric]?.asOf).toBe(r.forecastUpdatedAt);
+    }
+  });
+
+  it('gives a station measurement no forecast update time', async () => {
+    const result = await adapter().nws.getCurrent(LAT, LON);
+    if (!result.ok) throw new Error(result.error.message);
+    for (const r of result.data.readings) expect(r).not.toHaveProperty('forecastUpdatedAt');
+  });
+
   it('falls back to the forecast when no station is within 30 km', async () => {
     const far = {
       features: [
@@ -384,6 +410,44 @@ describe('getHourlyForecast: fog and dew point (#42)', () => {
     });
     if (!result.ok) throw new Error('expected ok');
     expect(result.data[0]?.fog).toBe('unspecified');
+  });
+
+  // No freezing fog was forecast when these fixtures were recorded, so these cases replace the
+  // weather layer of the Medford one. The words are from the NWS API's own list.
+  describe('kinds of fog (#164)', () => {
+    const firstHour = async (value: { coverage: string | null; weather: string | null }[]) => {
+      const result = await medford({
+        values: [{ validTime: '2026-10-27T18:00:00+00:00/PT1H', value }],
+      });
+      if (!result.ok) throw new Error('expected ok');
+      return result.data[0];
+    };
+
+    it.each(['freezing_fog', 'ice_fog', 'fog'])('reads %s as fog, with its kind', async (kind) => {
+      const hour = await firstHour([{ coverage: 'patchy', weather: kind }]);
+      expect(hour).toMatchObject({ fog: 'patchy', fogEntries: [{ kind, coverage: 'patchy' }] });
+    });
+
+    it('keeps every kind an hour lists, freezing fog first', async () => {
+      const hour = await firstHour([
+        { coverage: 'likely', weather: 'snow' },
+        { coverage: 'areas', weather: 'fog' },
+        { coverage: null, weather: 'ice_fog' },
+        { coverage: 'patchy', weather: 'freezing_fog' },
+      ]);
+      expect(hour?.fog).toBe('patchy');
+      expect(hour?.fogEntries).toEqual([
+        { kind: 'freezing_fog', coverage: 'patchy' },
+        { kind: 'ice_fog', coverage: 'unspecified' },
+        { kind: 'fog', coverage: 'areas' },
+      ]);
+    });
+
+    it('does not take other freezing weather for fog', async () => {
+      const hour = await firstHour([{ coverage: 'likely', weather: 'freezing_rain' }]);
+      expect(hour?.fog).toBeNull();
+      expect(hour).not.toHaveProperty('fogEntries');
+    });
   });
 
   it("reads dew point in °C with the forecast's provenance", async () => {

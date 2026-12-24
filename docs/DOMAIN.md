@@ -129,7 +129,7 @@ Starting values (to be tuned during backtesting, M9):
 - Flow and gauge height observations: older than 3 hours is stale. Flow can change substantially within a day [13]. On the Connecticut at Montague, dam releases raised flow by up to 6,900 cfs in an hour during 2026, while the gauge never went more than 2 hours between readings (backtesting, M9). Lowered from 6 hours in October 2026.
 - Water temperature observations: older than 24 hours is stale. Water temperature changes slowly.
 - NWPS flow forecasts: an issue time older than 36 hours is stale. River Forecast Centers usually issue at least daily.
-- NWS weather forecasts: an update time older than 12 hours is stale.
+- NWS weather forecasts: an update time older than 12 hours is stale. This applies to the current conditions panel too when no station is close and recent enough and it shows the forecast (#164).
 
 Hours past the end of a flow forecast are unknown for flow. The app does not fall back to the latest observation there, because that would contradict the trend the forecast just showed.
 
@@ -169,7 +169,7 @@ So the app treats light as context by default:
 
 Fog is shown as context, like light, and never changes whether an hour is within limits (decided in #42, October 2026; decision 0032):
 
-- **The forecaster's call:** the NWS forecast's weather layer names fog with a coverage word ("patchy", "areas", "widespread"). Each hour shows it in words, for example "Patchy fog (NWS)". An hour the layer doesn't cover is "fog forecast unknown", never "no fog". Dense Fog Advisories already show under alerts.
+- **The forecaster's call:** the NWS forecast's weather layer names fog with a coverage word ("patchy", "areas", "widespread"). Each hour shows it in words, for example "Patchy fog (NWS)". NWS lists freezing fog and ice fog separately, and the app names them ("Patchy freezing fog"). An hour with several kinds shows them all, freezing fog first (#164). An hour the layer doesn't cover is "fog forecast unknown", never "no fog". Dense Fog Advisories already show under alerts.
 - **Dew point gap:** air temperature minus dew point, shown with the air temperature. Radiation fog forms as air cools to its dew point, so a small gap is one input to fog. No credible source gives a threshold that turns it into "fog likely", so the app shows the number only.
 - **Not used:** the NWS hourly visibility series is one flat value or missing at most grid points, so there is no visibility limit. The water-minus-air gap (steam fog) is left for later: water temperature is a single observation and many gauges don't measure it.
 
