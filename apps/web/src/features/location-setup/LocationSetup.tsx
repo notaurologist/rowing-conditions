@@ -1,14 +1,17 @@
 import { defaultGauge, type GaugeRef } from '@rowing/core';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, lazy, Suspense, useState } from 'react';
+import { ErrorBoundary } from '../../components/ErrorBoundary.tsx';
+import { MapLoadProblem } from '../../components/MapLoadProblem.tsx';
 import { api, apiErrorMessage, type Coordinates, fetchNearbyGauges } from '../../lib/api.ts';
+import { loadOnDemand, useUnsavedEntry } from '../../lib/loadOnDemand.ts';
 import { useAppStorage, useStoredData } from '../../lib/useStoredData.ts';
 import { GaugeChoice, type NearbyState } from './GaugeChoice.tsx';
 import { newLocation } from './newLocation.ts';
 import { PlaceSearch } from './PlaceSearch.tsx';
 
 // Leaflet touches `window` when imported, so the map loads only in the browser.
-const LocationMap = lazy(() => import('./LocationMap.tsx'));
+const LocationMap = lazy(() => loadOnDemand('LocationMap', () => import('./LocationMap.tsx')));
 
 // The API's default search radius for /gauges/nearby.
 const NEARBY_RADIUS_KM = 25;
@@ -27,6 +30,7 @@ export function LocationSetup({ onSaved, onCancel }: Props) {
   const [override, setOverride] = useState<GaugeRef | null | undefined>(undefined);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  useUnsavedEntry(point !== null || name !== '' || locating);
 
   const nearbyQuery = useQuery({
     queryKey: ['gauges', 'nearby', point?.lat, point?.lon],
@@ -108,9 +112,18 @@ export function LocationSetup({ onSaved, onCancel }: Props) {
         </button>
       </div>
 
-      <Suspense fallback={<div className="location-map map-loading">Loading map…</div>}>
-        <LocationMap point={point} onPick={pick} />
-      </Suspense>
+      <ErrorBoundary
+        fallback={
+          <MapLoadProblem>
+            You can still search for a place or use your location. Reloading the page may bring the
+            map back, but clears what you've entered here.
+          </MapLoadProblem>
+        }
+      >
+        <Suspense fallback={<div className="location-map map-loading">Loading map…</div>}>
+          <LocationMap point={point} onPick={pick} />
+        </Suspense>
+      </ErrorBoundary>
 
       {point && (
         <p className="coordinates">

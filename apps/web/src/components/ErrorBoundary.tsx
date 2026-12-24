@@ -2,14 +2,17 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface Props {
   children: ReactNode;
+  /** Shown instead of the full-page message, for a boundary around one part of the page. */
+  fallback?: ReactNode;
 }
 
 interface State {
   error: Error | null;
 }
 
-// The root error boundary. A render error shows a message and a reload button instead of
-// a blank page. Saved data is in localStorage, so reloading loses nothing.
+// A render error shows a message instead of a blank page. At the root that is a page with a
+// reload button; saved data is in localStorage, so reloading keeps it. Around a map it is the
+// fallback, so the rest of the page keeps working.
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { error: null };
 
@@ -23,6 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   override render() {
     if (!this.state.error) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <main className="page">
         <h1>Something went wrong</h1>
