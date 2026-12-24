@@ -137,6 +137,7 @@ export function evaluateHour(point: ForecastPoint, ctx: HourContext): HourResult
   ForecastPoint.parse(point);
 
   const failures: Failure[] = [];
+  const passed: HourResult['passes'] = [];
   const unknowns: HourResult['unknowns'] = [];
   const doubtful: NonNullable<HourResult['doubtful']> = [];
 
@@ -170,17 +171,16 @@ export function evaluateHour(point: ForecastPoint, ctx: HourContext): HourResult
         : displayValue(threshold.metric, values[0] as number, unit);
     const limit = displayValue(threshold.metric, threshold.value, unit);
 
-    if (!passes(threshold, value, limit)) {
-      failures.push({
-        kind: 'limit',
-        thresholdId: threshold.id,
-        metric: threshold.metric,
-        value,
-        limit,
-        unit,
-        ...(doubted ? { doubtful: true as const } : {}),
-      });
-    }
+    const comparison = {
+      thresholdId: threshold.id,
+      metric: threshold.metric,
+      value,
+      limit,
+      unit,
+      ...(doubted ? { doubtful: true as const } : {}),
+    };
+    if (passes(threshold, value, limit)) passed.push(comparison);
+    else failures.push({ kind: 'limit', ...comparison });
   }
 
   if (outsideDaylightWindow(point, ctx)) failures.push({ kind: 'daylight' });
@@ -199,6 +199,7 @@ export function evaluateHour(point: ForecastPoint, ctx: HourContext): HourResult
     status,
     light,
     failures,
+    passes: passed,
     unknowns,
     ...(doubtful.length > 0 ? { doubtful } : {}),
   };

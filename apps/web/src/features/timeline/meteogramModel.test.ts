@@ -1,4 +1,11 @@
-import { type RuleSet, type SavedLocation, toInternal } from '@rowing/core';
+import {
+  type Metric,
+  type RuleSet,
+  type SavedLocation,
+  type Threshold,
+  toInternal,
+  type Unit,
+} from '@rowing/core';
 import { describe, expect, it } from 'vitest';
 import montague from '../../../test/fixtures/conditions-montague.json' with { type: 'json' };
 import northfield from '../../../test/fixtures/conditions-northfield.json' with { type: 'json' };
@@ -313,6 +320,147 @@ describe('meteogramModel measurements and readouts', () => {
     const p = conditions.forecast[3];
     if (p) p.values.flow = null;
     expect(row(model({ conditions }), 'flow').readouts[3]).toBe('no value');
+  });
+});
+
+describe('meteogramModel margins never contradict the status (#163)', () => {
+  const limit = (
+    metric: Metric,
+    comparison: Threshold['comparison'],
+    value: number,
+    enteredUnit: Unit,
+    extra: Partial<Threshold> = {},
+  ): Threshold => ({
+    id: `${metric}-${comparison}-${value}`,
+    metric,
+    comparison,
+    boundary: 'inclusive',
+    value: toInternal(metric, value, enteredUnit),
+    enteredUnit,
+    ...extra,
+  });
+  // Hour 6 with the given values and limits: its readout, and the status evaluation gives it.
+  const HOUR_6 = 6;
+  function hour(
+    values: Partial<Record<'flow' | 'windSpeed' | 'windGust', number>>,
+    thresholds: Threshold[],
+    options: { boatClass?: string; edit?: (p: Conditions['forecast'][number]) => void } = {},
+  ) {
+    const conditions = data();
+    const p = conditions.forecast[HOUR_6];
+    if (!p) throw new Error('no hour 6');
+    for (const [metric, v] of Object.entries(values) as [Metric, number][])
+      p.values[metric as 'flow'] = toInternal(metric, v, metric === 'flow' ? 'cfs' : 'mph');
+    options.edit?.(p);
+    const ruleSet = { ...clubA, thresholds };
+    const evaluated = evaluateLocation(conditions, location, ruleSet, NOW, options.boatClass);
+    const m = meteogramModel({ conditions, location, units: 'us', now: NOW, evaluated });
+    return {
+      status: evaluated?.timeline.hours[HOUR_6]?.status,
+      flow: row(m, 'flow').readouts[HOUR_6],
+      wind: row(m, 'wind').readouts[HOUR_6],
+    };
+  }
+  const windLimits = [limit('windSpeed', 'max', 10, 'mph'), limit('windGust', 'max', 20, 'mph')];
+
+  it('gives the failing wind limit, not the gust limit that is met', () => {
+    const h = hour({ windSpeed: 14, windGust: 18 }, windLimits);
+    expect(h.status).toBe('outside');
+    expect(h.wind).toBe('14, gusts 18 mph · 4 over wind limit · from W');
+  });
+
+  it('gives the closest limit, by name, when none fails', () => {
+    const h = hour({ windSpeed: 5, windGust: 18 }, windLimits);
+    expect(h.status).toBe('within');
+    expect(h.wind).toBe('5, gusts 18 mph · 2 under gust limit · from W');
+  });
+
+  it('gives the minimum flow when that is the one failed', () => {
+    const limits = [limit('flow', 'max', 5000, 'cfs'), limit('flow', 'min', 1000, 'cfs')];
+    const h = hour({ flow: 800 }, limits);
+    expect(h.status).toBe('outside');
+    expect(h.flow).toBe('800 cfs · 200 below limit 1,000');
+  });
+
+  it('says whether a value exactly at the limit is outside', () => {
+    const below = hour({ flow: 800 }, [
+      limit('flow', 'max', 800, 'cfs', { boundary: 'exclusive' }),
+    ]);
+    expect(below).toMatchObject({ status: 'outside', flow: '800 cfs · at limit, outside' });
+    const atMost = hour({ flow: 800 }, [limit('flow', 'max', 800, 'cfs')]);
+    expect(atMost).toMatchObject({ status: 'within', flow: '800 cfs · at limit' });
+  });
+
+  it('measures a kcfs limit in kcfs, as the status does', () => {
+    const limits = [limit('flow', 'max', 25, 'kcfs')];
+    expect(hour({ flow: 25_040 }, limits)).toMatchObject({
+      status: 'within',
+      flow: '25,040 cfs · at limit',
+    });
+    expect(hour({ flow: 25_340 }, limits)).toMatchObject({
+      status: 'outside',
+      flow: '25,340 cfs · 0.3 kcfs over',
+    });
+    expect(hour({ flow: 25_340 }, [...limits, limit('flow', 'min', 1000, 'cfs')]).flow).toBe(
+      '25,340 cfs · 0.3 over limit 25.0 kcfs',
+    );
+  });
+
+  it('ignores a limit for another boat class', () => {
+    const limits = [
+      limit('windSpeed', 'max', 10, 'mph', { boatClassIds: ['small'] }),
+      limit('windGust', 'max', 20, 'mph'),
+    ];
+    const values = { windSpeed: 14, windGust: 18 };
+    expect(hour(values, limits, { boatClass: 'big' })).toMatchObject({
+      status: 'within',
+      wind: '14, gusts 18 mph · 2 under · from W',
+    });
+    expect(hour(values, limits, { boatClass: 'small' }).wind).toContain('4 over wind limit');
+  });
+
+  it('gives no margin for a value the app did not compare', () => {
+    const h = hour({ flow: 800 }, [limit('flow', 'max', 5000, 'cfs')], {
+      edit: (p) => {
+        if (p.provenance.flow) p.provenance.flow.qualifiers = ['estimated'];
+      },
+    });
+    expect(h).toMatchObject({ status: 'unknown', flow: '800 cfs' });
+  });
+});
+
+describe('meteogramModel when current weather is the forecast (#163)', () => {
+  const forecastBasis = () => {
+    const conditions = data();
+    conditions.currentBasis = 'forecast';
+    delete conditions.station;
+    return conditions;
+  };
+
+  it('marks no weather value measured, and keeps the gauge’s flow measured', () => {
+    const m = model({ conditions: forecastBasis() });
+    expect(row(m, 'airTemp').observed).toBeUndefined();
+    expect(row(m, 'wind').observed).toBeUndefined();
+    expect(row(m, 'flow').observed?.label).toBe('3,750 measured 8:15 AM');
+  });
+
+  it('does not take a missing basis for a station', () => {
+    const conditions = forecastBasis();
+    delete conditions.currentBasis;
+    expect(row(model({ conditions }), 'airTemp').observed).toBeUndefined();
+  });
+
+  it('calls only the speed measured when the station reported no gust', () => {
+    const conditions = data();
+    const first = conditions.forecast[0];
+    if (!first) throw new Error('no hours');
+    first.values.windSpeed = toInternal('windSpeed', 5, 'mph');
+    first.values.windGust = toInternal('windGust', 12, 'mph');
+    const measured = { kind: 'observation', asOf: NOW, source: 'nws' } as const;
+    first.provenance.windSpeed = measured;
+    expect(row(model({ conditions }), 'wind').readouts[0]).toContain('5 measured, gusts 12 mph ·');
+    first.provenance.windGust = measured;
+    expect(row(model({ conditions }), 'wind').readouts[0]).toContain('5, gusts 12 mph measured ·');
   });
 });
 
