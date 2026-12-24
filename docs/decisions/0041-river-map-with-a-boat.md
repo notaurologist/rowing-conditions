@@ -22,7 +22,7 @@ Defaults chosen while building, which Jason can change:
 - **A wide lake keeps the wind map:** where the water is more than 1 km across, the mapped line through it isn't a way anyone rows.
 - **The view** is 20 river widths across, between 1.5 and 4 km, with north up.
 - **The location's label** is the name the person gave it. The river's name is the official one, and is left out where USGS has none.
-- **The large arrow** points at the boat from upwind. Near the map's edge, where it would be cut off, it leaves the boat downwind.
+- **The large arrow** points at the boat from upwind. Where it would be cut off by the map's edge or cover the location's mark, it leaves the boat downwind instead.
 
 Changes from the mockup, after a fresh reviewer read the screenshots:
 
