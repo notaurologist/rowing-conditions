@@ -2,6 +2,7 @@ import type { Place } from '@rowing/core';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { api, apiErrorMessage, fetchPlaces } from '../../lib/api.ts';
+import { useUnsavedEntry } from '../../lib/loadOnDemand.ts';
 
 export type PlaceResultsState =
   | { status: 'idle' }
@@ -62,6 +63,7 @@ export function PlaceResults({
 export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState<string | null>(null);
+  useUnsavedEntry(text !== '');
 
   const query = useQuery({
     queryKey: ['places', submitted],

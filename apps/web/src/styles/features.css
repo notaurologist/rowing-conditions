@@ -59,6 +59,14 @@
   color: var(--muted);
 }
 
+.timeline .map-problem {
+  margin-top: var(--space-4);
+}
+
+.location-setup .map-problem p {
+  margin-bottom: var(--space-2);
+}
+
 .gauge-choice {
   border: 1px solid var(--hair);
   border-radius: 6px;

@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { api, apiErrorMessage, fetchNearbyGauges } from '../../lib/api.ts';
 import { metricName, unitSymbol } from '../../lib/format.ts';
+import { useUnsavedEntry } from '../../lib/loadOnDemand.ts';
 import { useAppStorage, useStoredData } from '../../lib/useStoredData.ts';
 import { newId } from '../location-setup/newLocation.ts';
 import { LimitExamples } from './LimitExamples.tsx';
@@ -63,6 +64,7 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [removals, setRemovals] = useState<ClassRemoval[]>([]);
   const ids = useId();
+  useUnsavedEntry(true); // for as long as the editor is open
 
   const hasFlowLimit = draft.limits.some((l) => l.metric === 'flow');
   const gaugesQuery = useQuery({

@@ -1,8 +1,9 @@
 import type { DisplaySystem, GaugeRef, SavedLocation } from '@rowing/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { api, apiErrorMessage, fetchConditions } from '../../lib/api.ts';
 import { formatAge, formatTime } from '../../lib/format.ts';
+import { notBefore, useNow } from '../../lib/useNow.ts';
 import { useAppStorage } from '../../lib/useStoredData.ts';
 import { flowGaugeRefs, type RuleSetChoice } from '../rules/ruleSetChoice.ts';
 import { Summary } from '../summary/Summary.tsx';
@@ -10,16 +11,6 @@ import { evaluateLocation } from '../timeline/evaluateLocation.ts';
 import { TimelineSection } from '../timeline/TimelineSection.tsx';
 import { ConditionsPanel } from './ConditionsPanel.tsx';
 import { requestKey, type Shown, shownConditions } from './lastLoaded.ts';
-
-// Re-render each minute so ages ("25 min ago") and stale flags stay current.
-function useNow(intervalMs = 60_000): string {
-  const [now, setNow] = useState(() => new Date().toISOString());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date().toISOString()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 // Fetches /conditions once for the location, evaluates it once, and shows the summary (the
 // answer and each day in words), the meteogram, then the current readings. Each load is kept
@@ -35,7 +26,7 @@ export function CurrentConditions({
   choices: readonly RuleSetChoice[]; // the location's rule sets, one of them selected
   onEditLimits: () => void;
 }) {
-  const now = useNow();
+  const clock = useNow();
   const storage = useAppStorage();
   // The gauges rule sets name for their flow limits, when they differ from the location's.
   const flowGauges = flowGaugeRefs(choices);
@@ -51,6 +42,8 @@ export function CurrentConditions({
         ...(flowGauges.length ? { flowGaugeRefs: flowGauges } : {}),
       }),
   });
+
+  const now = notBefore(clock, query.dataUpdatedAt);
 
   useEffect(() => {
     if (!query.data) return;

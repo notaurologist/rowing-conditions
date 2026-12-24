@@ -567,7 +567,7 @@ No secrets in code or fixtures.
   - **The panel also shows** today's daylight times by the location's local date, active alerts, and a notice for each failed or stale source.
   - **Alerts** show severity in words, the start when it's in the future, and the end or "No end time given." A line gives when they were last checked, or says the check failed and how old the list is. "No active weather alerts" appears only when NWS answered with none.
   - **Units:** the US/Metric toggle saves to preferences and marks the current choice with `aria-pressed` and a check mark.
-- A root error boundary shows a message and a reload button instead of a blank page.
+- A root error boundary shows a message and a reload button instead of a blank page. Each map has its own boundary, so a map that can't load leaves the rest of the page working.
 - **Design tokens and shared components** (`src/styles/`, #77). New styles follow this convention:
   - **Files, in import order:**
     - `tokens.css` defines every color, type size, spacing step, radius and control height, for light and dark (`prefers-color-scheme`).
@@ -624,6 +624,11 @@ No secrets in code or fixtures.
 - **PWA** via `vite-plugin-pwa` (`vite.config.ts`): a web app manifest, and a service worker that precaches the app shell and fonts so the app opens offline. It doesn't cache API responses.
   - **Icons** are drawn in `public/icon.svg` and exported as PNGs at 512, 192 (`icon-*.png`) and 180 (`apple-touch-icon.png`). The waves stay inside the maskable safe zone, so the 512 doubles as the maskable icon.
   - **Offline:** each successful `/conditions` load is kept on the device (storage key `:last-conditions`, one copy per saved location, for the same location and gauges). When the device is offline or a load fails, the last copy is shown under a notice saying why and when it was loaded ("Offline. Showing conditions loaded 3 h ago, at 9:00 AM."). Evaluation runs against the current time, so readings in an old copy go stale and their hours read as unknown. `shownConditions` (`src/features/conditions/lastLoaded.ts`) decides what is shown.
+  - **Updates:** a new service worker takes over at once and deletes the old build's files, so a page still running the old build can ask for a map file that is gone. `loadOnDemand` (`src/lib/loadOnDemand.ts`) wraps those imports and reloads the page to get the new build (#165).
+    - It reloads at most once per file until that file loads, recorded in `sessionStorage`. If the record can't be kept, it never reloads.
+    - It doesn't reload while the rule set editor is open or anything is entered in location setup (`useUnsavedEntry`), or when the page itself can't be reached.
+    - When it doesn't reload, a message with a "Reload page" button takes the map's place. A new file loaded on demand must go through `loadOnDemand`, inside its own boundary.
+  - **Clock:** `useNow` (`src/lib/useNow.ts`) updates each minute, and at once when the page becomes visible or returns from the back/forward cache, because phones pause timers in the background. Conditions are never judged by a clock older than their load time (`notBefore`).
 - Accessibility: status must never be communicated by color alone. Use labels, patterns, or icons alongside color.
 
 ## Native path (later)
