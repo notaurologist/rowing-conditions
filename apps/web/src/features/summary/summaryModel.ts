@@ -1,4 +1,4 @@
-import { nextWindow } from '@rowing/core';
+import { windowOutlook } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
 import type { LocationEvaluation } from '../timeline/evaluateLocation.ts';
 import { dayLabel, formatClock } from '../timeline/periodCopy.ts';
@@ -36,9 +36,7 @@ function headline(
   named = false,
 ): string {
   const limits = named ? `${evaluated.ruleSet.name}’s limits` : 'limits';
-  // A within window first; failing that, a probable one from a forecast the app doubts (0020).
-  const sure = nextWindow(evaluated.periods, now);
-  const next = sure ?? nextWindow(evaluated.periods, now, 'probablyWithin');
+  const next = outlook(evaluated, now);
   if (!next) {
     const unsure = evaluated.periods.some(
       (p) => p.status === 'unknown' && Date.parse(p.end) > Date.parse(now),
@@ -47,21 +45,37 @@ function headline(
       ? `No hours known to be within ${limits} from dawn to dusk in the next 48 hours`
       : `No hours within ${limits} from dawn to dusk in the next 48 hours`;
   }
-  const status = sure ? 'Within' : 'Probably within';
-  const { window } = next;
+  const { window, probablyUntil, afterwards } = next;
+  const status = window.status === 'within' ? 'Within' : 'Probably within';
   const clock = (t: string) => formatClock(t, timeZone);
+  // An end that isn't a limit reached says what it is (#167).
+  const ending =
+    afterwards === 'unknown'
+      ? ', then unknown'
+      : afterwards === 'forecastEnd'
+        ? ', when the forecast ends'
+        : '';
   if (Date.parse(window.start) <= Date.parse(now)) {
-    const sameDay = dayLabel(window.end, now, timeZone) === dayLabel(now, now, timeZone);
-    return `${status} ${limits} now, until ${sameDay ? '' : `${dayPhrase(window.end, now, timeZone)} `}${clock(window.end)}`;
+    const end = probablyUntil ?? window.end;
+    const sameDay = dayLabel(end, now, timeZone) === dayLabel(now, now, timeZone);
+    const at = `${sameDay ? '' : `${dayPhrase(end, now, timeZone)} `}${clock(end)}`;
+    if (probablyUntil) return `${status} ${limits} now, probably until ${at}${ending}`;
+    if (afterwards === 'unknown') return `${status} ${limits} now, unknown after ${at}`;
+    return `${status} ${limits} now, until ${at}${ending}`;
   }
-  return `${status} ${limits} ${dayPhrase(window.start, now, timeZone)}, ${clock(window.start)} to ${clock(window.end)}`;
+  const probably = probablyUntil ? `, probably until ${clock(probablyUntil)}` : '';
+  return `${status} ${limits} ${dayPhrase(window.start, now, timeZone)}, ${clock(window.start)} to ${clock(window.end)}${probably}${ending}`;
 }
 
-// Why a probable window is only probable (decision 0020).
-function doubtNote(evaluated: LocationEvaluation, now: string): string[] {
-  if (nextWindow(evaluated.periods, now)) return [];
-  if (!nextWindow(evaluated.periods, now, 'probablyWithin')) return [];
-  return ['The flow forecast doesn’t match the gauge.'];
+function outlook(evaluated: LocationEvaluation, now: string) {
+  return windowOutlook(evaluated.periods, evaluated.timeline.hours, now);
+}
+
+// Why any part of the answer is only probable (decision 0020).
+const DOUBT = 'The flow forecast doesn’t match the gauge.';
+
+function isDoubted(evaluated: LocationEvaluation, now: string): boolean {
+  return (outlook(evaluated, now)?.doubts.length ?? 0) > 0;
 }
 
 // The other rule sets in a sentence each, so a glance shows where the clubs differ.
@@ -71,12 +85,15 @@ function others(
   now: string,
   timeZone: string | null,
 ): string[] {
+  // The reason goes with a probable answer, unless it is already given under the headline.
+  const given = evaluated.timeline.hasLimits && isDoubted(evaluated, now);
   return alongside
     .filter((e) => e.ruleSet.id !== evaluated.ruleSet.id)
     .map((e) => {
       const boatClass = e.ruleSet.boatClasses.length > 1 ? ` (${e.boatClassName})` : '';
+      const why = !given && isDoubted(e, now) ? ` ${DOUBT}` : '';
       return e.timeline.hasLimits
-        ? `${headline(e, now, timeZone, true)}${boatClass}.`
+        ? `${headline(e, now, timeZone, true)}${boatClass}.${why}`
         : `${e.ruleSet.name} has no limits for ${e.boatClassName} yet.`;
     });
 }
@@ -100,7 +117,7 @@ export function summaryModel({ conditions, evaluated, alongside, now }: SummaryI
   }
   return {
     headline: headline(evaluated, now, tz),
-    detail: doubtNote(evaluated, now),
+    detail: isDoubted(evaluated, now) ? [DOUBT] : [],
     caveat: CAVEAT,
     others: rest,
   };

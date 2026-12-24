@@ -31,7 +31,8 @@ export function Summary({
           {place}
           {rules && ` · ${rules}`}
         </p>
-        <h1 id="summary-heading">{summary.headline}</h1>
+        {/* Non-breaking spaces, so a time like "2 PM" never splits across lines. */}
+        <h1 id="summary-heading">{summary.headline.replace(/ (?=[AP]M\b)/g, '\u00a0')}</h1>
         {summary.detail.length > 0 && <p className="summary-detail">{summary.detail.join(' ')}</p>}
         {summary.caveat && <p className="summary-caveat">{summary.caveat}</p>}
         {summary.others.length > 0 && (

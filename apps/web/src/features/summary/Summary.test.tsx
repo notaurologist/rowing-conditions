@@ -43,7 +43,16 @@ describe('Summary', () => {
       id: 'rs',
       name: 'Club A',
       boatClasses: [{ id: 'all', name: 'All boats' }],
-      thresholds: [],
+      thresholds: [
+        {
+          id: 'gust',
+          metric: 'windGust',
+          comparison: 'max',
+          boundary: 'inclusive',
+          value: 100,
+          enteredUnit: 'mph',
+        },
+      ],
       flowGaugeRef: NAMED_GAUGE,
     };
     const named = withNamedGauge(structuredClone(montague) as Conditions, { weatherOnly: true });
@@ -58,5 +67,6 @@ describe('Summary', () => {
     );
     expect(html).toContain('North River at Shattuckville, MA');
     expect(html).not.toContain('Weather only');
+    expect(html).toMatch(/<h1[^>]*>Within limits now, until \d+:\d+\u00a0PM<\/h1>/); // stays on one line
   });
 });
