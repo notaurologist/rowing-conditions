@@ -18,3 +18,4 @@ Jason chose the numbers from 19,641 Montague readings (April to October 2026): f
 ## Outcome
 - 2026-10-27: Built in #131. The same day decision 0020 made hours that meet every limit on a set-aside forecast "probably within" instead of unknown, and #147 saw a live set-aside at Montague (4,200 cfs forecast, 2,430 measured).
 - Kept; both numbers unchanged as of 2026-12-19.
+- 2026-12-24: Decision 0037 (#169) also compares a new forecast by its first step, when it starts after the reading's hour. The 25% and the age of a usable reading are unchanged.

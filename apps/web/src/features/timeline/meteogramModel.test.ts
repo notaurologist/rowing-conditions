@@ -472,6 +472,35 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
     ]);
   });
 
+  it('says when the gauge can’t confirm the forecast, never that they don’t match (#169)', () => {
+    const show = (cfs: number) => {
+      const conditions = data();
+      const asOf = '2026-10-26T12:15:00.000Z';
+      for (const p of conditions.forecast) {
+        p.values.flow = toInternal('flow', cfs, 'cfs');
+        p.provenance.flow = { kind: 'forecast', asOf, source: 'nwps', unconfirmed: true };
+      }
+      const m = model({
+        conditions,
+        ruleSet: { ...clubA, thresholds: [limit('flow', 'max', 20_000, 'cfs')] },
+      });
+      expect(JSON.stringify(m)).not.toMatch(/match (the )?gauge/);
+      return [row(m, 'flow').readouts[HOUR_6], m.statuses[0]?.spans[0]?.words];
+    };
+    expect(show(10_000)).toEqual([
+      "10,000 cfs · 10,000 under · gauge can't confirm",
+      'Today 8 AM to 6:20 PM, gauge can’t confirm the flow forecast',
+    ]);
+    expect(show(15_600)).toEqual([
+      "15,600 cfs · 4,400 under · gauge can't confirm · close to limit",
+      'Today 8 AM to 6:20 PM, gauge can’t confirm the flow forecast, flow forecast close to the limit',
+    ]);
+    expect(show(21_000)).toEqual([
+      "21,000 cfs · 1,000 over · gauge can't confirm",
+      'Today 8 AM to 6:20 PM',
+    ]);
+  });
+
   it('ignores a limit for another boat class', () => {
     const limits = [
       limit('windSpeed', 'max', 10, 'mph', { boatClassIds: ['small'] }),

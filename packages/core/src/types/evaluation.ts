@@ -20,6 +20,7 @@ export type UnknownReason = z.infer<typeof UnknownReason>;
 // Why the app doubts a value it still compares, in the order the UI gives them (decision 0020).
 export const DoubtReason = z.enum([
   'forecastDisagrees', // the flow forecast was set aside: it disagreed with the latest reading (#82)
+  'forecastUnconfirmed', // the latest reading is flagged or null, so it can't confirm the forecast (#169)
   'closeToLimit', // the flow forecast is within a maximum, but above 75% of it (#168, decision 0036)
 ]);
 export type DoubtReason = z.infer<typeof DoubtReason>;

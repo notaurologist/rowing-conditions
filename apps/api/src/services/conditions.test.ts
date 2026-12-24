@@ -9,8 +9,11 @@ import {
 } from '@rowing/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestDatabase, createUnresponsiveDatabase } from '../../test/database.ts';
+import { fixture, routedFetch } from '../../test/fixtures.ts';
 import type { SourceError, SourceResult } from '../adapters/http.ts';
+import { createNwpsAdapter } from '../adapters/nwps/nwps.ts';
 import type { FlowForecastSource, FlowSource, WeatherSource } from '../adapters/types.ts';
+import { createUsgsAdapter } from '../adapters/usgs/usgs.ts';
 import type { Database } from '../db/client.ts';
 import { createPendingWrites, type PendingWrites } from '../db/pendingWrites.ts';
 import { type ConditionsDeps, FORECAST_HOURS, getConditions } from './conditions.ts';
@@ -50,7 +53,7 @@ const mntm3: Gauge = {
 const usgsLatest: Reading[] = [
   {
     metric: 'flow',
-    value: toSI(5060, 'cfs'),
+    value: toSI(3600, 'cfs'), // 6% above the 3.4 kcfs forecast below, so it isn't set aside
     observedAt: '2026-10-26T11:45:00.000Z',
     fetchedAt: T0,
     source: 'usgs',
@@ -59,9 +62,15 @@ const usgsLatest: Reading[] = [
   },
 ];
 // Flow every 15 minutes from 08:45 to 11:30, rising toward the latest reading of 5,060 cfs.
+// 33% from the 3.4 kcfs forecast for its hour, so the forecast is set aside.
+const disagreeingReading: Reading = {
+  ...(usgsLatest[0] as Reading),
+  value: toSI(5060, 'cfs'),
+  observedAt: '2026-10-26T12:10:00.000Z',
+};
 const flowHistory: Reading[] = Array.from({ length: 12 }, (_, i) => ({
   metric: 'flow',
-  value: toSI(4560 + (500 * i) / 12, 'cfs'),
+  value: toSI(3100 + (500 * i) / 12, 'cfs'),
   observedAt: new Date(Date.parse('2026-10-26T08:45:00.000Z') + i * 15 * 60_000).toISOString(),
   fetchedAt: T0,
   source: 'usgs',
@@ -220,7 +229,7 @@ describe('getConditions when every source answers', () => {
     const r = await conditions();
     expect(deps.nwps.getStageFlow).not.toHaveBeenCalled();
     // The 11:45 reading covers 12:00 to 14:00; 15:00 starts more than 3 hours after it.
-    expect(r.forecast.slice(0, 3).every((p) => p.values.flow === toSI(5060, 'cfs'))).toBe(true);
+    expect(r.forecast.slice(0, 3).every((p) => p.values.flow === toSI(3600, 'cfs'))).toBe(true);
     expect(r.forecast.slice(3).every((p) => p.values.flow === null)).toBe(true);
     expect(r.forecast[40]?.provenance.flow).toMatchObject({
       kind: 'observation',
@@ -320,7 +329,7 @@ describe('getConditions when every source answers', () => {
 describe('getConditions: the current hour uses the latest measurements (#75)', () => {
   it('replaces the forecast flow for the current hour with a newer gauge reading', async () => {
     const r = await conditions();
-    expect(r.forecast[0]?.values.flow).toBe(toSI(5060, 'cfs'));
+    expect(r.forecast[0]?.values.flow).toBe(toSI(3600, 'cfs'));
     expect(r.forecast[0]?.provenance.flow).toEqual({
       kind: 'observation',
       asOf: '2026-10-26T11:45:00.000Z',
@@ -345,9 +354,7 @@ describe('getConditions: the current hour uses the latest measurements (#75)', (
 
   it("sets aside a forecast more than 25% from this hour's reading (#82)", async () => {
     // 5,060 cfs measured at 12:10 against a 3.4 kcfs forecast for 12:00: 33% apart.
-    vi.mocked(deps.usgs.getLatest).mockResolvedValue(
-      ok([{ ...(usgsLatest[0] as Reading), observedAt: '2026-10-26T12:10:00.000Z' }]),
-    );
+    vi.mocked(deps.usgs.getLatest).mockResolvedValue(ok([disagreeingReading]));
     const r = await conditions();
     // Only the current hour has flow: the measurement itself. The reading isn't held (#144).
     expect(r.forecast[0]?.values.flow).toBe(toSI(5060, 'cfs'));
@@ -356,9 +363,7 @@ describe('getConditions: the current hour uses the latest measurements (#75)', (
   });
 
   it("sets aside the forecast for a rule set's flow gauge the same way", async () => {
-    vi.mocked(deps.usgs.getLatest).mockResolvedValue(
-      ok([{ ...(usgsLatest[0] as Reading), observedAt: '2026-10-26T12:10:00.000Z' }]),
-    );
+    vi.mocked(deps.usgs.getLatest).mockResolvedValue(ok([disagreeingReading]));
     const r = await conditions({ flowGaugeRefs: ['usgs:USGS-01170500'] });
     const points = r.flowSeries[0]?.points ?? [];
     expect(points[10]?.values.flow).toBeNull();
@@ -367,9 +372,7 @@ describe('getConditions: the current hour uses the latest measurements (#75)', (
 
   describe('evaluating a set-aside flow forecast (decision 0020)', () => {
     const evaluate = async (limitCfs: number) => {
-      vi.mocked(deps.usgs.getLatest).mockResolvedValue(
-        ok([{ ...(usgsLatest[0] as Reading), observedAt: '2026-10-26T12:10:00.000Z' }]),
-      );
+      vi.mocked(deps.usgs.getLatest).mockResolvedValue(ok([disagreeingReading]));
       const r = await conditions();
       return evaluateTimeline({
         forecast: r.forecast,
@@ -557,7 +560,7 @@ describe('getConditions: the current hour uses the latest measurements (#75)', (
 
   it('applies to the flow series of a gauge a rule set names, too', async () => {
     const r = await conditions({ flowGaugeRefs: ['usgs:USGS-01170500'] });
-    expect(r.flowSeries[0]?.points[0]?.values.flow).toBe(toSI(5060, 'cfs'));
+    expect(r.flowSeries[0]?.points[0]?.values.flow).toBe(toSI(3600, 'cfs'));
     expect(r.flowSeries[0]?.points[1]?.values.flow).toBe(toSI(3.4, 'kcfs'));
   });
 });
@@ -743,11 +746,7 @@ describe('getConditions with failures', () => {
 
 describe('getConditions: a set-aside flow forecast, to show and never compare (#144)', () => {
   const disagreeing = () =>
-    vi
-      .mocked(deps.usgs.getLatest)
-      .mockResolvedValue(
-        ok([{ ...(usgsLatest[0] as Reading), observedAt: '2026-10-26T12:10:00.000Z' }]),
-      );
+    vi.mocked(deps.usgs.getLatest).mockResolvedValue(ok([disagreeingReading]));
 
   it('keeps the forecast it set aside, with the evidence', async () => {
     disagreeing();
@@ -786,6 +785,150 @@ describe('getConditions: a set-aside flow forecast, to show and never compare (#
     expect(r.flowSetAside.map((f) => f.gaugeRef)).toEqual(['usgs:USGS-01170500']);
     const both = await conditions({ flowGaugeRefs: ['usgs:USGS-01170500'] });
     expect(both.flowSetAside).toHaveLength(1);
+  });
+});
+
+// The recorded MNTM3 forecast, issued at 14:44 on October 25 with its first step at 18:00.
+describe('getConditions: a flow forecast the gauge has not confirmed (#169)', () => {
+  const GAUGE = 'usgs:USGS-01170500';
+  const logger = { warn: vi.fn() };
+  const recordedForecast = () => {
+    deps.nwps = createNwpsAdapter({
+      fetch: routedFetch([
+        { path: '/gauges/01170500', respond: fixture('nwps/gauge-mntm3') },
+        { path: '/gauges/MNTM3', respond: fixture('nwps/gauge-mntm3') },
+        { path: '/gauges/MNTM3/stageflow', respond: fixture('nwps/stageflow-mntm3') },
+      ]),
+      logger,
+      now: () => clock,
+    });
+  };
+  const evaluate = (r: ConditionsResponse, limitCfs: number, flowGaugeRef?: string) =>
+    evaluateTimeline({
+      forecast: r.forecast,
+      flowByGauge: Object.fromEntries(r.flowSeries.map((s) => [s.gaugeRef, s.points])),
+      ruleSet: {
+        id: 'rs',
+        name: 'Club',
+        boatClasses: [{ id: 'all', name: 'All' }],
+        thresholds: [
+          {
+            id: 'flow',
+            metric: 'flow',
+            comparison: 'max',
+            boundary: 'inclusive',
+            value: toSI(limitCfs, 'cfs'),
+            enteredUnit: 'cfs',
+          },
+        ],
+        ...(flowGaugeRef ? { flowGaugeRef: flowGaugeRef as typeof GAUGE } : {}),
+      },
+      boatClassId: 'all',
+      lat: LAT,
+      lon: LON,
+      now: clock.toISOString(),
+    }).hours;
+  const reasons = (hour: ReturnType<typeof evaluate>[number] | undefined) =>
+    hour?.doubtful?.map((d) => d.reason);
+
+  describe('just issued, so it starts after the latest reading', () => {
+    beforeEach(() => {
+      clock = new Date('2026-10-25T16:45:00.000Z');
+      recordedForecast();
+    });
+    const measure = (cfs: number) =>
+      vi.mocked(deps.usgs.getLatest).mockResolvedValue(
+        ok([
+          {
+            ...(usgsLatest[0] as Reading),
+            value: toSI(cfs, 'cfs'),
+            observedAt: '2026-10-25T16:30:00.000Z',
+          },
+        ]),
+      );
+
+    it.each([
+      ["the location's gauge", {}, undefined],
+      ['a gauge a rule set names', { gaugeRef: undefined, flowGaugeRefs: [GAUGE] }, GAUGE],
+    ] as const)('is set aside by its first step at %s', async (_, input, named) => {
+      measure(7440);
+      const r = await conditions(input as Parameters<typeof conditions>[0]);
+      expect(ConditionsResponse.parse(r)).toEqual(r);
+      expect(r.flowSetAside).toHaveLength(1);
+      expect(r.flowSetAside[0]).toMatchObject({ gaugeRef: GAUGE, measured: toSI(7440, 'cfs') });
+      const points = named ? r.flowSeries[0]?.points : r.forecast;
+      expect(points?.[0]?.values.flow).toBe(toSI(7440, 'cfs'));
+      const hours = evaluate(r, 20_000, named);
+      expect(hours[0]?.status).toBe('within'); // the measurement
+      // 17:00 is before the forecast starts, and the reading isn't held (#144).
+      expect(hours[1]).toMatchObject({
+        status: 'unknown',
+        unknowns: [{ reason: 'forecastDisagrees' }],
+      });
+      expect(hours[2]?.status).toBe('probablyWithin');
+      expect(reasons(hours[2])).toEqual(['forecastDisagrees']);
+    });
+
+    it('is used as before when its first step agrees, with the reading held until it starts', async () => {
+      measure(3600); // the first step is 3,380 cfs
+      const r = await conditions();
+      expect(r.flowSetAside).toEqual([]);
+      expect(
+        evaluate(r, 20_000)
+          .slice(0, 10)
+          .map((h) => h.status),
+      ).toEqual(Array.from({ length: 10 }, () => 'within'));
+      expect(r.forecast[1]?.provenance.flow?.kind).toBe('observation');
+      expect(r.forecast[2]?.provenance.flow?.kind).toBe('forecast');
+    });
+  });
+
+  // The recorded ice-affected reading has no value. It stands in for Montague's own.
+  describe('with an ice-affected latest reading', () => {
+    beforeEach(() => {
+      clock = new Date('2026-10-25T23:45:00.000Z');
+      recordedForecast();
+      const ice = createUsgsAdapter({
+        fetch: routedFetch([
+          { path: '/collections/latest-continuous/items', respond: fixture('usgs/latest-ice') },
+        ]),
+        logger,
+        now: () => clock,
+      });
+      vi.mocked(deps.usgs.getLatest).mockImplementation((id) => ice.getLatest(id));
+    });
+
+    it.each([
+      ["the location's gauge", {}, undefined],
+      ['a gauge a rule set names', { gaugeRef: undefined, flowGaugeRefs: [GAUGE] }, GAUGE],
+    ] as const)('makes forecast hours probably within at %s', async (_, input, named) => {
+      const r = await conditions(input as Parameters<typeof conditions>[0]);
+      expect(ConditionsResponse.parse(r)).toEqual(r);
+      expect(r.flowSetAside).toEqual([]);
+      const hours = evaluate(r, 20_000, named).slice(0, 48);
+      for (const hour of hours) {
+        expect(hour.status).toBe('probablyWithin');
+        expect(reasons(hour)).toEqual(['forecastUnconfirmed']);
+      }
+      expect(evaluate(r, 3000, named)[1]?.status).toBe('outside');
+      // 3.38 kcfs at 00:00 is above 75% of 4,000 cfs.
+      expect(reasons(evaluate(r, 4000, named)[1])).toEqual(['forecastUnconfirmed', 'closeToLimit']);
+    });
+
+    it('leaves gauge height forecasts alone', async () => {
+      const r = await conditions();
+      expect(r.forecast[5]?.provenance.gaugeHeight?.kind).toBe('forecast');
+      expect(r.forecast[5]?.provenance.gaugeHeight?.unconfirmed).toBeUndefined();
+    });
+  });
+
+  it('keeps a flagged reading with a value as the current hour, which is unknown', async () => {
+    vi.mocked(deps.usgs.getLatest).mockResolvedValue(
+      ok([{ ...(usgsLatest[0] as Reading), qualifiers: ['provisional', 'estimated'] }]),
+    );
+    const hours = evaluate(await conditions(), 20_000);
+    expect(hours[0]).toMatchObject({ status: 'unknown', unknowns: [{ reason: 'qualified' }] });
+    expect(reasons(hours[1])).toEqual(['forecastUnconfirmed']);
   });
 });
 

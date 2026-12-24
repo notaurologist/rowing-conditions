@@ -25,3 +25,4 @@ Hard rule 2 in AGENTS.md becomes: missing data is never treated as acceptable; a
 - 2026-10-27: Built in #147 and kept. Every answer ends with "Forecasts can be wrong. Check conditions on the water before you go."
 - 2026-10-28: #148 made the status strip solid color with no texture or words (spans in words for screen readers only), as Jason's call; AGENTS.md hard rule 9 now names that exception. The probable window keeps its one-line reason ("The flow forecast doesn't match the gauge."). No live case of a probable window as the headline yet (#154).
 - 2026-12-24: A second named reason, a flow forecast close to a maximum limit, was added in #168 (decision 0036).
+- 2026-12-24: A third named reason, a flow forecast the gauge can't confirm because its latest reading is flagged or null, was added in #169 (decision 0037).

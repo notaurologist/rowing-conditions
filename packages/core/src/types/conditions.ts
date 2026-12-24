@@ -28,7 +28,7 @@ export const FlowSetAside = z.object({
   issuedAt: UtcTime,
   measured: z.number(),
   measuredAt: UtcTime,
-  forecastForMeasurement: z.number(), // what the forecast had for the measurement's hour
+  forecastForMeasurement: z.number(), // for the measurement's hour, or its first step when it starts later (#169)
   points: z.array(z.object({ time: UtcTime, flow: z.number() })), // forecast hours in the window
 });
 export type FlowSetAside = z.infer<typeof FlowSetAside>;

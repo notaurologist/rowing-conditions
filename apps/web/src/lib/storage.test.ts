@@ -246,6 +246,20 @@ describe('last loaded conditions', () => {
     expect(storage.loadLastConditions('loc-1', 'request-a')).toEqual(entry);
   });
 
+  it('keeps the mark on a forecast the gauge can’t confirm, and loads copies without it (#169)', () => {
+    const storage = createStorage(memoryStore(), silentLogger());
+    storage.saveLocations([location]);
+    const marked = structuredClone(entry);
+    const forecastHour = marked.conditions.forecast.find(
+      (p) => p.provenance.flow?.kind === 'forecast',
+    );
+    if (!forecastHour?.provenance.flow) throw new Error('no forecast flow in the fixture');
+    expect(JSON.stringify(entry)).not.toContain('unconfirmed'); // as an earlier version kept it
+    forecastHour.provenance.flow.unconfirmed = true;
+    storage.saveLastConditions('loc-1', marked);
+    expect(storage.loadLastConditions('loc-1', 'request-a')).toEqual(marked);
+  });
+
   it('returns null for another request, so a copy is never used for different gauges', () => {
     const storage = createStorage(memoryStore(), silentLogger());
     storage.saveLocations([location]);

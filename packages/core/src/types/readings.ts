@@ -50,6 +50,9 @@ export const ValueProvenance = z.object({
   // With withheld 'forecastDisagrees': the set-aside forecast for this hour and when it was issued.
   // Evaluation may use it for "probably within" (decision 0020), never for plain within.
   setAside: z.object({ value: z.number(), asOf: UtcTime }).optional(),
+  // A flow forecast the gauge can't confirm: its latest reading is flagged or has no value (#169,
+  // decision 0037). Absent when they were compared, and on copies kept from before it existed.
+  unconfirmed: z.literal(true).optional(),
 });
 export type ValueProvenance = z.infer<typeof ValueProvenance>;
 

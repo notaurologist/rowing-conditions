@@ -289,6 +289,31 @@ describe('summaryModel flow forecast close to the limit (#168)', () => {
     expect(says(river(14_000, 14_000), [a]).detail).toEqual([]);
   });
 
+  it('says when the gauge can’t confirm the forecast, alone or close to the limit (#169)', () => {
+    const UNCONFIRMED = 'The gauge can’t confirm the flow forecast.';
+    const unconfirmed = (cfs: number) => {
+      const conditions = river(9000, cfs);
+      for (const p of conditions.forecast.slice(1)) {
+        if (p.provenance.flow) p.provenance.flow.unconfirmed = true;
+      }
+      return conditions;
+    };
+    expect(says(unconfirmed(10_000), [a])).toMatchObject({
+      headline: 'Within limits now, probably until 6:20 PM',
+      detail: [UNCONFIRMED],
+    });
+    expect(says(unconfirmed(15_600), [a]).detail).toEqual([UNCONFIRMED, CLOSE]);
+    // Another rule set gives only the reason the line above doesn't.
+    const roomy = flowClub('b', 'Club B', 40_000);
+    const others = (ruleSets: RuleSet[]) => says(unconfirmed(15_600), ruleSets).others;
+    expect(others([a, roomy])).toEqual(['Within Club B’s limits now, probably until 6:20 PM.']);
+    expect(others([roomy, a])).toEqual([
+      `Within Club A’s limits now, probably until 6:20 PM. ${CLOSE}`,
+    ]);
+    const windOnly = { ...clubA, id: 'w', name: 'Club W', thresholds: clubA.thresholds.slice(2) };
+    expect(others([windOnly, a])[0]).toContain(`${UNCONFIRMED} ${CLOSE}`);
+  });
+
   it('gives another rule set only the reasons not already given', () => {
     const roomy = flowClub('b', 'Club B', 40_000);
     const matching = river(16_000, 15_600);

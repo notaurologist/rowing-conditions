@@ -6,12 +6,14 @@ import { DoubtReason } from '@rowing/core';
 /** For the answer: a sentence each. */
 export const DOUBT_SENTENCES: Record<DoubtReason, string> = {
   forecastDisagrees: 'The flow forecast doesn’t match the gauge.',
+  forecastUnconfirmed: 'The gauge can’t confirm the flow forecast.',
   closeToLimit: 'The flow forecast is close to the limit.',
 };
 
 /** For the status strip's description, after the span's hours. */
 export const DOUBT_PHRASES: Record<DoubtReason, string> = {
   forecastDisagrees: 'flow forecast doesn’t match the gauge',
+  forecastUnconfirmed: 'gauge can’t confirm the flow forecast',
   closeToLimit: 'flow forecast close to the limit',
 };
 

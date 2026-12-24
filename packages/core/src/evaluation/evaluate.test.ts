@@ -862,3 +862,45 @@ describe('a flow forecast close to a maximum (#168, decision 0036)', () => {
     expect(reasons(21)).toEqual([disagrees]);
   });
 });
+
+describe('a flow forecast the gauge can’t confirm (#169, decision 0037)', () => {
+  const forecast = (kcfs: number, values: ForecastPoint['values'] = {}) =>
+    point(
+      MIDDAY,
+      { ...calm, ...values, flow: toSI(kcfs, 'kcfs') },
+      { flow: { kind: 'forecast', source: 'nwps', asOf: ago(6), unconfirmed: true } },
+    );
+  const max20 = limit('flow', 'max', 20, 'kcfs');
+  const reasons = (p: ForecastPoint, ...thresholds: Threshold[]) => {
+    const { status, doubtful } = hour(p, ruleSet(thresholds));
+    return [status, ...(doubtful ?? []).map((d) => d.reason)];
+  };
+
+  it('is probably within, naming why, for a maximum or a minimum', () => {
+    expect(reasons(forecast(10), max20)).toEqual(['probablyWithin', 'forecastUnconfirmed']);
+    expect(reasons(forecast(10), limit('flow', 'min', 1, 'kcfs'))).toEqual([
+      'probablyWithin',
+      'forecastUnconfirmed',
+    ]);
+  });
+
+  it('gives both reasons when it is also close to the limit', () => {
+    expect(reasons(forecast(15.6), max20)).toEqual([
+      'probablyWithin',
+      'forecastUnconfirmed',
+      'closeToLimit',
+    ]);
+  });
+
+  it('never softens an hour that is outside or unknown', () => {
+    expect(reasons(forecast(20.1), max20)[0]).toBe('outside');
+    expect(reasons(forecast(10, { windSpeed: toSI(20, 'mph') }), max20, maxWind15)[0]).toBe(
+      'outside',
+    );
+    expect(reasons(forecast(10, { waterTemp: null }), max20, minWater10C)[0]).toBe('unknown');
+  });
+
+  it('matters only when a limit is on flow', () => {
+    expect(reasons(forecast(10), maxWind15)).toEqual(['within']);
+  });
+});
