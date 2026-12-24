@@ -606,6 +606,9 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
         unit === 'percent' ? `${fmt(v, unit)}%` : `${fmt(v, unit)} ${symbol}${measured}`;
       const parts = [amount];
       if (margin) parts.push(margin);
+      // The gauge's latest reading is flagged or null, so nothing says whether they match (#169).
+      if (spec.id === 'flow' && forecast[i]?.provenance.flow?.unconfirmed)
+        parts.push("gauge can't confirm");
       const close = closeAt(i, gap);
       if (close) parts.push(close);
       if (spec.id === 'airTemp') {

@@ -1,6 +1,11 @@
-import type { ForecastPoint, Reading } from '@rowing/core';
+import { disqualifyingQualifiers, type ForecastPoint, type Reading } from '@rowing/core';
 import { describe, expect, it } from 'vitest';
-import { FORECAST_DISAGREEMENT, riverHours } from './riverHours.ts';
+import {
+  FIRST_STEP_HOURS,
+  FORECAST_DISAGREEMENT,
+  flowDisagreement,
+  riverHours,
+} from './riverHours.ts';
 
 const t = (hour: number) => new Date(Date.UTC(2026, 9, 26, hour)).toISOString();
 const hours = [t(0), t(1), t(2), t(3), t(4)];
@@ -199,14 +204,108 @@ describe('riverHours when the flow forecast disagrees with the latest measuremen
     expect(setAside?.provenance.flow?.withheld).toBe('forecastDisagrees');
   });
 
-  it('makes no comparison without a forecast for that hour, or a usable measurement in time', () => {
-    const later = hours.slice(1).map((time) => forecastPoint(time, 100));
-    expect(riverHours(hours, later, at(200))[2]?.values.flow).toBe(100);
+  it('makes no comparison without a usable measurement in time', () => {
     const old = at(200, '2026-10-25T22:30:00.000Z');
     const earlier = [forecastPoint('2026-10-25T22:00:00.000Z', 100), ...forecast];
     expect(riverHours(hours, earlier, old)[2]?.values.flow).toBe(100);
     const flagged = [{ ...observed('flow', 200, t(0)), qualifiers: ['iceAffected' as const] }];
     expect(riverHours(hours, forecast, flagged)[2]?.values.flow).toBe(100);
     expect(riverHours(hours, forecast, [observed('flow', null, t(0))])[2]?.values.flow).toBe(100);
+  });
+});
+
+describe("riverHours when the forecast starts after the reading's hour (#169)", () => {
+  const from = (first: number, flow = 100) =>
+    [first, first + 1, first + 2].map((h) => forecastPoint(t(h), flow, 2.4));
+  const reading = (flow: number, time = '2026-10-26T00:15:00.000Z') => [
+    observed('flow', flow, time),
+  ];
+  const setAside = (forecast: ForecastPoint[], latest: Reading[]) =>
+    flowDisagreement(t(0), forecast, latest) !== undefined;
+
+  it('compares the reading with the first step, at the same 25%', () => {
+    // 80 and 133 are within 25% of 100, 79 and 134 aren't.
+    for (const flow of [80, 125, 133]) expect(setAside(from(2), reading(flow))).toBe(false);
+    for (const flow of [79, 134]) expect(setAside(from(2), reading(flow))).toBe(true);
+    // Exactly 25% of the reading is not more than 25%.
+    expect(setAside(from(2, 75), reading(100))).toBe(false);
+    expect(setAside(from(2, 74.9), reading(100))).toBe(true);
+    expect(setAside(from(2, 125), reading(100))).toBe(false);
+    expect(setAside(from(2, 125.1), reading(100))).toBe(true);
+  });
+
+  it('does so only when the first step is within 3 hours of the reading', () => {
+    expect(FIRST_STEP_HOURS).toBe(3);
+    expect(setAside(from(3), reading(200, t(0)))).toBe(true); // exactly 3 hours
+    expect(setAside(from(3), reading(200, '2026-10-25T23:59:00.000Z'))).toBe(false);
+    expect(setAside(from(4), reading(200, '2026-10-26T01:00:00.000Z'))).toBe(true);
+    expect(setAside(from(4), reading(200, '2026-10-26T00:59:00.000Z'))).toBe(false);
+  });
+
+  it('gives the first step as the evidence', () => {
+    const steps = [forecastPoint(t(2), 100), forecastPoint(t(3), 300)];
+    expect(flowDisagreement(t(0), steps, reading(200))).toMatchObject({
+      measured: 200,
+      forecastForMeasurement: 100,
+    });
+  });
+
+  it('does not hold the reading for the hours before the forecast starts (#144)', () => {
+    const result = riverHours(hours, from(2), reading(200));
+    expect(result.map((h) => h.values.flow)).toEqual([null, null, null, null, null]);
+    for (const h of result) expect(h.provenance.flow?.withheld).toBe('forecastDisagrees');
+    // Nothing to compare before it starts, so those hours are unknown rather than doubted.
+    expect(result.map((h) => h.provenance.flow?.setAside?.value)).toEqual([
+      undefined,
+      undefined,
+      100,
+      100,
+      100,
+    ]);
+    // Agreeing, the reading is held until the forecast starts.
+    expect(riverHours(hours, from(2), reading(110)).map((h) => h.values.flow)).toEqual([
+      110, 110, 100, 100, 100,
+    ]);
+  });
+
+  it('leaves a reading that is too old, and a hole in the forecast, as before', () => {
+    expect(setAside(from(0), reading(200, '2026-10-25T22:59:00.000Z'))).toBe(false);
+    expect(setAside(from(0), reading(200, '2026-10-25T23:00:00.000Z'))).toBe(true);
+    const holed = [forecastPoint('2026-10-25T23:00:00.000Z', 100), forecastPoint(t(1), 100)];
+    expect(setAside(holed, reading(200))).toBe(false);
+    const nullFirst = [forecastPoint(t(1), null), forecastPoint(t(2), 100)];
+    expect(setAside(nullFirst, reading(200))).toBe(false);
+  });
+});
+
+describe('riverHours when the latest reading is flagged or null (#169)', () => {
+  const forecast = [t(1), t(2), t(3)].map((time) => forecastPoint(time, 100, 2.4));
+  const marks = (latest: Reading[], points = forecast) =>
+    riverHours(hours, points, latest).map((h) => h.provenance.flow?.unconfirmed);
+  const flagged = (qualifier: NonNullable<Reading['qualifiers']>[number], time = t(0)) => [
+    { ...observed('flow', 200, time), qualifiers: [qualifier] },
+  ];
+  const marked = [undefined, true, true, true, undefined];
+  const unmarked = hours.map(() => undefined);
+
+  it('marks the forecast hours, and keeps their values', () => {
+    for (const q of disqualifyingQualifiers) expect(marks(flagged(q)), q).toEqual(marked);
+    expect(marks([observed('flow', null, t(0))])).toEqual(marked);
+    const result = riverHours(hours, forecast, flagged('estimated'));
+    expect(result.map((h) => h.values.flow)).toEqual([200, 100, 100, 100, null]);
+    expect(result.every((h) => h.provenance.gaugeHeight?.unconfirmed === undefined)).toBe(true);
+  });
+
+  it('goes by the latest reading only', () => {
+    const usable = observed('flow', 110, '2026-10-26T00:15:00.000Z');
+    expect(marks([...flagged('estimated'), usable])).toEqual(unmarked);
+    expect(marks([usable, ...flagged('estimated', '2026-10-26T00:30:00.000Z')])).toEqual(marked);
+  });
+
+  it('marks nothing for a usable reading, one that is too old, or none', () => {
+    expect(marks([observed('flow', 110, t(0))])).toEqual(unmarked);
+    expect(marks(flagged('estimated', '2026-10-25T22:59:00.000Z'))).toEqual(unmarked);
+    expect(marks(flagged('estimated', '2026-10-25T23:00:00.000Z'))).toEqual(marked);
+    expect(marks([])).toEqual(unmarked);
   });
 });

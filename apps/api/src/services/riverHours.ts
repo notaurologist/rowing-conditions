@@ -14,6 +14,11 @@ const HOUR = 3_600_000;
 // 90% of the time at Montague, and the forecast there was found about 50% low.
 export const FORECAST_DISAGREEMENT = 0.25;
 
+// A new forecast starts an hour or more after it's issued, so it has no value for the latest
+// reading's hour. The reading is compared with the forecast's first step instead when that step is
+// within this many hours of the reading (#169, decision 0037).
+export const FIRST_STEP_HOURS = 3;
+
 export type RiverHour = Pick<ForecastPoint, 'values' | 'provenance'>;
 
 type ForecastedMetric = 'flow' | 'gaugeHeight';
@@ -43,25 +48,46 @@ function fromObservation(r: Reading): { value: number | null; provenance: ValueP
 export interface FlowDisagreement {
   measured: number; // m³/s
   measuredAt: string;
-  forecastForMeasurement: number; // the forecast for the measurement's hour, m³/s
+  // The forecast for the measurement's hour, or its first step when it starts later (#169), m³/s.
+  forecastForMeasurement: number;
   issuedAt: string; // the forecast's issue time
 }
 
-// The evidence when the flow forecast for the hour of the latest flow measurement is more than
-// FORECAST_DISAGREEMENT away from it (#82). Only a usable measurement from the first hour or the
-// one before counts, as for the current hour (#75); an older one says nothing about the forecast
-// now. Undefined when they agree or can't be compared.
+// The latest flow reading, usable or not, if it's from the first hour or the one before, as for the
+// current hour (#75); an older one says nothing about the forecast now.
+function recentFlow(
+  firstHour: string,
+  latest: ReadonlyMap<Metric, Reading>,
+): { reading: Reading; usable: boolean } | undefined {
+  const reading = latest.get('flow');
+  if (!reading || Date.parse(reading.observedAt) < Date.parse(firstHour) - HOUR) return undefined;
+  const flagged = reading.qualifiers?.some((q) => disqualifyingQualifiers.includes(q)) ?? false;
+  return { reading, usable: reading.value !== null && !flagged };
+}
+
+// The forecast point to compare with a reading taken at `at`: the one for its hour or, when the
+// flow forecast starts later than that, its first step if that is close enough (#169).
+function pointToCompare(forecast: readonly ForecastPoint[], at: number): ForecastPoint | undefined {
+  const hour = Math.floor(at / HOUR) * HOUR;
+  const first = forecast.find((p) => p.provenance.flow !== undefined);
+  if (first && Date.parse(first.time) > hour) {
+    return Date.parse(first.time) - at <= FIRST_STEP_HOURS * HOUR ? first : undefined;
+  }
+  return forecast.find((p) => Date.parse(p.time) === hour);
+}
+
+// The evidence when the flow forecast is more than FORECAST_DISAGREEMENT away from the latest flow
+// measurement (#82). Only a recent, usable measurement counts. Undefined when they agree or can't
+// be compared.
 export function flowDisagreement(
   firstHour: string,
   forecast: readonly ForecastPoint[],
   latestReadings: readonly Reading[],
 ): FlowDisagreement | undefined {
-  const measured = latestByMetric(latestReadings).get('flow');
-  if (!measured || measured.value === null) return undefined;
-  if (measured.qualifiers?.some((q) => disqualifyingQualifiers.includes(q))) return undefined;
-  const at = Date.parse(measured.observedAt);
-  if (at < Date.parse(firstHour) - HOUR) return undefined;
-  const point = forecast.find((p) => Date.parse(p.time) === Math.floor(at / HOUR) * HOUR);
+  const recent = recentFlow(firstHour, latestByMetric(latestReadings));
+  const measured = recent?.reading;
+  if (!recent?.usable || !measured || measured.value === null) return undefined;
+  const point = pointToCompare(forecast, Date.parse(measured.observedAt));
   const value = point?.values.flow;
   const provenance = point?.provenance.flow;
   if (value === undefined || value === null || !provenance) return undefined;
@@ -82,6 +108,8 @@ export function flowDisagreement(
 // - A flow forecast more than 25% from the latest measurement is set aside (#82), and flow is
 //   withheld as 'forecastDisagrees' for every hour; the reading isn't held (#144). The current
 //   hour still gets the measurement (withLatestMeasurements).
+// - When the latest flow reading is recent but flagged or null, it can't confirm the forecast, so
+//   forecast flow is marked unconfirmed (#169). An older reading, or none, marks nothing.
 // - Water temperature is always the latest observation.
 // A metric with neither is left out, so evaluation treats it as having no source.
 export function riverHours(
@@ -107,6 +135,8 @@ export function riverHours(
   }
 
   if (flowDisagreement(times[0] ?? '', forecast, latestReadings)) spans.delete('flow');
+  const recent = recentFlow(times[0] ?? '', latest);
+  const unconfirmed = recent !== undefined && !recent.usable;
   const setAside = !spans.has('flow') && forecast.some((p) => p.provenance.flow !== undefined);
 
   return times.map((time) => {
@@ -124,7 +154,9 @@ export function riverHours(
         const point = forecastByTime.get(ms);
         const provenance = point?.provenance[metric];
         if (point && provenance && ms <= span.last) {
-          set(metric, point.values[metric] ?? null, provenance);
+          const value = point.values[metric] ?? null;
+          const mark = metric === 'flow' && unconfirmed && value !== null;
+          set(metric, value, mark ? { ...provenance, unconfirmed: true } : provenance);
         } else {
           // After the forecast ends, or a gap in it: missing, never the observation.
           const { interpolated: _, ...base } = span.asOf;

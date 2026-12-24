@@ -100,7 +100,12 @@ function usable(point: ForecastPoint, metric: InputMetric, ctx: HourContext): Us
   if (freshness(metric, provenance.kind, provenance.asOf, ctx.now) !== 'fresh') {
     return { ok: false, metric, reason: 'stale' };
   }
-  return { ok: true, value, kind: provenance.kind };
+  return {
+    ok: true,
+    value,
+    kind: provenance.kind,
+    ...(provenance.unconfirmed ? { doubtful: 'forecastUnconfirmed' as const } : {}),
+  };
 }
 
 function inputsOf(threshold: Threshold): InputMetric[] {

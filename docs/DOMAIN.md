@@ -108,7 +108,7 @@ The rule set editor shows a few of these, checked against their sources in Octob
 
 ## How the app applies limits
 
-Club policies are written for people reading a thermometer or a gauge page, so they leave details open that software has to settle. These are the conventions the app uses. The exact rules and constants are in `ARCHITECTURE.md` under "Evaluation." The maximum ages, the 3-hour hold, the 25% set-aside and the 75% cutoff below are checked against the code by `apps/api/src/services/domainValues.test.ts`, so change the sentence and the constant together.
+Club policies are written for people reading a thermometer or a gauge page, so they leave details open that software has to settle. These are the conventions the app uses. The exact rules and constants are in `ARCHITECTURE.md` under "Evaluation." The maximum ages, the 3-hour hold, the 25% set-aside, the 3-hour first-step rule and the 75% cutoff below are checked against the code by `apps/api/src/services/domainValues.test.ts`, so change the sentence and the constant together.
 
 ### A value exactly at the limit
 
@@ -142,6 +142,15 @@ For the current hour, a real measurement replaces the forecast: the gauge's late
 
 (Decided in issue #75, October 2026; decision 0025.)
 
+### Forecasts the gauge hasn't confirmed
+
+A new NWPS forecast starts 1 to 3 hours after it's issued, so for a while it has no value for the latest measurement's hour. The measurement is then compared with its first step, if that is within 3 hours of the measurement, with the same 25% (#169). When that sets the forecast aside, the hours before it starts are unknown, because the reading isn't held (#144).
+
+When the latest flow reading is flagged (estimated, ice-affected and so on) or has no value, there is nothing to compare the forecast with. Hours that use the forecast and are otherwise within are "probably within", with the reason "The gauge can't confirm the flow forecast." Hours that are outside or unknown stay so. The app never says such a forecast doesn't match the gauge. In the 2026 season Montague's flow was flagged on 6 days, June 3 to 8.
+
+- **Recent readings only.** A flagged or null reading counts if it's from the current hour or the one before. When the latest reading is older than that, or there is none, the forecast is used without a note.
+- **Flow only.** A gauge height forecast isn't checked.
+
 ### Forecasts close to a flow limit
 
 A flow forecast that is within a maximum flow limit but above 75% of it doesn't leave enough room for how far off these forecasts run, so the hour is "probably within", with the reason "The flow forecast is close to the limit." On December 23, 2026 the gauge at Montague read about 20,800 cfs while the forecast said about 15,600, just inside the 25% above, so the next hours were plain within a 20,000 cfs limit that the river was over for most of the day. In 8 archived forecasts for Montague, in daytime hours up to 48 hours ahead, flow was over 20,000 cfs in 12 of the 22 hours where the forecast was 15,000 to 20,000, and in none of the 100 where it was lower.
@@ -149,7 +158,7 @@ A flow forecast that is within a maximum flow limit but above 75% of it doesn't 
 - **Forecasts only.** A gauge measurement, or a reading held for the next hours, stays plain within. So do minimum flow limits and every other metric.
 - **Exactly 75% is plain within.** The forecast and the limit are compared as displayed, in the limit's own unit (above): against 20 kcfs, 15.0 is within and 15.1 is probably within.
 - **Each limit by itself,** so one boat class can be probably within while another is within.
-- **With a set-aside forecast** both reasons can apply, and both are given.
+- **With a set-aside forecast, or one the gauge can't confirm,** both reasons can apply, and both are given.
 
 It won't catch every dam release: in 2026 flow once went from 3,500 cfs to over 20,000 in a day. (Decided in issue #168, December 2026; decision 0036.)
 

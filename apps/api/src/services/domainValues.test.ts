@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CLOSE_TO_LIMIT, maxAgeHours } from '@rowing/core';
 import { describe, expect, it } from 'vitest';
-import { FORECAST_DISAGREEMENT } from './riverHours.ts';
+import { FIRST_STEP_HOURS, FORECAST_DISAGREEMENT } from './riverHours.ts';
 
 // docs/DOMAIN.md states these limits in words for people; the code holds them as constants. Each test reads
 // the number from the doc's own sentence and checks it against the constant, so changing one without the
@@ -54,6 +54,9 @@ describe('limits stated in docs/DOMAIN.md match the code', () => {
     expect(
       stated(/unless the forecast for the measurement's hour is more than (\d+)% off it/) / 100,
     ).toBe(FORECAST_DISAGREEMENT);
+    expect(stated(/its first step, if that is within (\d+) hours of the measurement/)).toBe(
+      FIRST_STEP_HOURS,
+    );
   });
 
   it('when a flow forecast is close to a maximum, under "Forecasts close to a flow limit"', () => {
