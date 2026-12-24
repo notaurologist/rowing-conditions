@@ -256,6 +256,15 @@ describe('getConditions when every source answers', () => {
     expect(r.forecast[1]?.values.flow).toBe(toSI(3.4, 'kcfs'));
   });
 
+  it('gives the display gauge the same flow when a rule set names it (#162)', async () => {
+    const own = (await conditions()).gauge?.ref;
+    if (!own) throw new Error('no display gauge');
+    const r = await conditions({ flowGaugeRefs: [own] });
+    expect(r.flowSeries[0]?.points.map((p) => p.values.flow)).toEqual(
+      r.forecast.map((p) => p.values.flow),
+    );
+  });
+
   it('adds flow series for gauges rule sets name, which evaluation can use', async () => {
     const r = await conditions({ flowGaugeRefs: ['nwps:MNTM3'] });
     expect(r.flowSeries).toHaveLength(1);
