@@ -1,4 +1,5 @@
 import {
+  type Alert,
   type DaylightTimes,
   type DisplaySystem,
   displayUnits,
@@ -16,6 +17,7 @@ import {
 import type { Conditions } from '../../lib/api.ts';
 import {
   compassPoint,
+  formatAge,
   formatDistanceKm,
   formatNumber,
   formatTime,
@@ -263,6 +265,43 @@ export function sourceNotices(conditions: Conditions): SourceNotice[] {
           },
         ],
   );
+}
+
+/** "Starts Dec 25, 3:34 PM. No end time given.", or "Until 6:00 PM" once it has started. */
+export function alertTimes(
+  { onset, ends }: Pick<Alert, 'onset' | 'ends'>,
+  now: string,
+  timeZone: string | null,
+): string {
+  const starts =
+    onset && Date.parse(onset) > Date.parse(now)
+      ? `Starts ${formatTime(onset, now, timeZone)}`
+      : null;
+  if (!ends) return `${starts ? `${starts}. ` : ''}No end time given.`;
+  const until = formatTime(ends, now, timeZone);
+  return starts ? `${starts}, until ${until}` : `Until ${until}`;
+}
+
+/**
+ * What to say about the alerts list as a whole. Only an answered request can say there are none;
+ * a failed one says so, with the age of any list still shown.
+ */
+export function alertsNote({ alerts, alertsStatus }: Conditions, now: string): string {
+  const { status, fetchedAt } = alertsStatus;
+  const checked = fetchedAt ? formatAge(fetchedAt, now) : 'at an unknown time';
+  if (status === 'ok') {
+    return alerts.length > 0
+      ? `Checked ${checked}.`
+      : `No active weather alerts (checked ${checked}).`;
+  }
+  if (status === 'stale') {
+    return alerts.length > 0
+      ? `Couldn't check for new weather alerts. These were received ${checked}.`
+      : `Couldn't check for new weather alerts. The last check, ${checked}, found none.`;
+  }
+  return alerts.length > 0
+    ? "These may not be current: when they were received isn't known."
+    : "Weather alerts couldn't be loaded, so any in effect aren't shown.";
 }
 
 /** Today's sunrise and sunset, by the location's local date. */

@@ -286,19 +286,17 @@ export function createNwsAdapter(options: NwsAdapterOptions): WeatherSource {
     async getAlerts(lat, lon) {
       const result = await get(alertsUrl(lat, lon), NwsAlerts);
       if (!result.ok) return result;
-      const alerts: Alert[] = result.data.features.map(({ properties: a }) => {
-        const ends = a.ends ?? a.expires ?? null;
-        return {
-          id: a.id,
-          event: a.event,
-          headline: a.headline ?? null,
-          severity: (severities as readonly string[]).includes(a.severity)
-            ? (a.severity as Alert['severity'])
-            : 'Unknown',
-          onset: a.onset ? utc(a.onset) : null,
-          ends: ends ? utc(ends) : null,
-        };
-      });
+      const alerts: Alert[] = result.data.features.map(({ properties: a }) => ({
+        id: a.id,
+        event: a.event,
+        headline: a.headline ?? null,
+        severity: (severities as readonly string[]).includes(a.severity)
+          ? (a.severity as Alert['severity'])
+          : 'Unknown',
+        onset: a.onset ? utc(a.onset) : null,
+        // Not `expires`: that is when the message lapses, which can be before the event starts.
+        ends: a.ends ? utc(a.ends) : null,
+      }));
       return { ok: true, data: alerts };
     },
   };

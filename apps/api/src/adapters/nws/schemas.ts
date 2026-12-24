@@ -84,7 +84,6 @@ export const NwsAlerts = z.object({
         severity: z.string(),
         onset: z.string().nullable().optional(),
         ends: z.string().nullable().optional(),
-        expires: z.string().nullable().optional(),
       }),
     }),
   ),

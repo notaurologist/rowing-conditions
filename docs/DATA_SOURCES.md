@@ -160,7 +160,7 @@ Verified against the live API on October 25, 2026 (issue #19).
    - `dewpoint`: `wmoUnit:degC`.
    - `weather`: no `uom`. Each value is a list of `{ coverage, weather, intensity, visibility, attributes }`; `weather` is `"fog"`, `"rain"` and so on, and an entry with `weather: null` means none. Coverage words seen: `patchy`, `areas`, `widespread`, `slight_chance`, `chance`, `likely`, `definite` (Medford, OR, October 27, 2026, recorded as `nws/grid-mfr-90-80`).
    - The data covers `validTimes`, here 7½ days from 13:00Z.
-3. `GET /alerts/active?point={lat},{lon}` returns `{ features: [...] }`. Each alert's `properties` include `id`, `event`, `headline`, `severity`, `onset`, `ends`, `expires` and `effective`. `ends` can be null, so fall back to `expires`.
+3. `GET /alerts/active?point={lat},{lon}` returns `{ features: [...] }`. Each alert's `properties` include `id`, `event`, `headline`, `severity`, `onset`, `ends`, `expires` and `effective`. `ends` can be null, which means NWS gave no end time. `expires` is when the message lapses, not when the event ends, so never use it as the end: on December 24, 2026 a Flood Warning had an `onset` a day after its `expires` (#161).
 4. **Current observations:** `GET /gridpoints/{office}/{x},{y}/stations` lists observation stations nearest first, followed by `GET /stations/{id}/observations/latest`. Each value is `{ unitCode, value, qualityControl }`, and `windGust` is null when there's no gust. The nearest station to Turners Falls is Orange Municipal Airport (`KORE`), 22 km away.
 
 ### Current conditions: decided in #19 (decision 0023)

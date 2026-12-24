@@ -393,7 +393,8 @@ Routes validate input with `@hono/zod-validator` and answer 400 on invalid input
   forecast: ForecastPoint[],          // 48 hourly points
   flowSeries: { gaugeRef, name?, points: ForecastPoint[] }[],  // flow values with full provenance (asOf, kind, qualifiers), so stale and qualifier checks work for rule-set gauges
   daylight: { date, civilDawn, sunrise, sunset, civilDusk }[],
-  alerts: { id, event, headline, severity, onset, ends }[],
+  alerts: { id, event, headline, severity, onset, ends }[],   // ends is null when NWS gives no end
+  alertsStatus: { status: 'ok' | 'stale' | 'error', fetchedAt? },   // the alerts request alone (#161)
   sources: { id, status: 'ok' | 'stale' | 'error', fetchedAt, message? }[]
 }
 ```
@@ -412,6 +413,7 @@ How `getConditions` builds it (`apps/api/src/services/conditions.ts`):
 - **`trends`** (#73): for each of flow and gauge height the display gauge reports now, `trendOf` (`packages/core/src/series/trend.ts`) measures from the earliest usable reading in the 3 hours before the latest to the latest. Below 2 hours apart it's `unknown` (`shortHistory`). A USGS gauge's history is its last 4 hours from `getHistory`, one cached call per metric (`usgs:history:<id>:<metric>`); a failure leaves that trend `unknown` (`historyError`) without marking USGS as failed. An NWPS gauge's observations reach back days, so they serve as its history. Rule-set flow gauges get no trend. The web app also shows a trend as unknown when the latest reading is stale. `trends` defaults to `[]`, so a copy kept from before it existed still parses.
 - **`daylight`** covers each local solar date in the window, so it doesn't need a time zone.
 - **`sources`** has one entry per source used: `error` if any call failed with nothing cached, otherwise `stale` if any was served stale, otherwise `ok`. `fetchedAt` is that source's oldest data in the response.
+- **`alertsStatus`** is the alerts request's own result, so received alerts are shown when another NWS call fails, and a failed request isn't read as no alerts (#161). `stale` means `alerts` is the last list received, from `fetchedAt`. It defaults to `error`, so a copy kept on a device from before it existed still parses.
 - **When every source fails** with nothing cached, the response is still 200 and still valid: empty readings, 48 empty forecast hours, and every source `error`.
 
 ### Adapters
@@ -461,7 +463,7 @@ Adapter rules:
   - **Forecast:** grid intervals (`PT3H`, `P1D`, …) are expanded to hours. An hour that no interval covers is `null`, which means missing, not absent. Units are converted from their WMO codes, and a series in an unknown unit is skipped and logged.
   - **Current weather** follows #19: the nearest station within 30 km whose observation is no more than 2 hours old. Otherwise it's the forecast's current hour, with `basis: 'forecast'`.
   - **Quality control:** station values that NWS quality control marked rejected (`X`) or questioned (`Q`) are `unreliable`.
-  - **Alerts:** times are normalized to UTC. A missing `ends` falls back to `expires`, and an unknown severity becomes `Unknown`.
+  - **Alerts:** times are normalized to UTC. A missing `ends` stays null (`expires` is when the message lapses, so it isn't used), and an unknown severity becomes `Unknown`.
   - **`Alert`** is a schema in `packages/core/src/types/alert.ts`.
 - **Nominatim** (place search, not a data source): every request first reserves a start time from a gate shared through Postgres (`createDatabaseGate` in `apps/api/src/services/requestGate.ts`, table `request_gates`), so each starts at least 1.1 s after the previous one across every API instance, and the app stays under the policy's one request per second. If the gate can't be checked, the request isn't sent and search returns an error with kind `unavailable`. Results are cached for 30 days by normalized query (trimmed, single-spaced, lowercase). A result with coordinates out of range is dropped and logged.
 - **NWPS forecast:** `getStageFlow` turns the 6-hourly forecast into hourly `ForecastPoint`s with `interpolateHourly` (`packages/core/src/series/interpolate.ts`). It's linear between steps and never extrapolates. An hour next to a missing step is null. Hours between steps carry `interpolated: true`, and every hour's provenance `asOf` is the forecast issue time. A gauge without a forecast returns `forecast: []` and `issuedAt: null`.
@@ -559,7 +561,8 @@ No secrets in code or fixtures.
   - **Qualifiers** are shown in words, and the ones that keep a value out of limits say so.
   - **Gaps say why:** the source reported no value, the gauge doesn't measure it, the location is weather-only, or the source failed.
   - **Calm wind:** NWS reports calm as 0 m/s from 0°, which is shown as "Calm, no direction".
-  - **The panel also shows** today's daylight times by the location's local date, active alerts with severity in words, and a notice for each failed or stale source.
+  - **The panel also shows** today's daylight times by the location's local date, active alerts, and a notice for each failed or stale source.
+  - **Alerts** show severity in words, the start when it's in the future, and the end or "No end time given." A line gives when they were last checked, or says the check failed and how old the list is. "No active weather alerts" appears only when NWS answered with none.
   - **Units:** the US/Metric toggle saves to preferences and marks the current choice with `aria-pressed` and a check mark.
 - A root error boundary shows a message and a reload button instead of a blank page.
 - **Design tokens and shared components** (`src/styles/`, #77). New styles follow this convention:

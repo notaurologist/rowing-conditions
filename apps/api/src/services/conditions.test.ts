@@ -1,4 +1,5 @@
 import {
+  type Alert,
   ConditionsResponse,
   evaluateTimeline,
   type ForecastPoint,
@@ -548,6 +549,46 @@ describe('getConditions with failures', () => {
     expect(r.forecast).toHaveLength(FORECAST_HOURS);
     expect(r.forecast.every((p) => Object.keys(p.values).length === 0)).toBe(true);
     expect(r.flowSeries[0]?.points.every((p) => p.values.flow === undefined)).toBe(true);
+  });
+
+  describe('alerts have a status of their own (#161)', () => {
+    const warning: Alert = {
+      id: 'a1',
+      event: 'Flood Warning',
+      headline: null,
+      severity: 'Severe',
+      onset: '2026-10-27T19:34:00.000Z',
+      ends: null,
+    };
+
+    it('returns the alerts received when another NWS call fails with nothing cached', async () => {
+      vi.mocked(deps.nws.getAlerts).mockResolvedValue(ok([warning]));
+      vi.mocked(deps.nws.getCurrent).mockResolvedValue(fail('nws'));
+      const r = await conditions();
+      expect(r.sources.find((s) => s.id === 'nws')?.status).toBe('error');
+      expect(r.alerts).toEqual([warning]);
+      expect(r.alertsStatus).toEqual({ status: 'ok', fetchedAt: '2026-10-26T12:20:00.000Z' });
+    });
+
+    it.each([
+      ['a cached list', [warning]],
+      ['a cached empty list', []],
+    ])('marks %s stale, with its age, when the request fails', async (_name, cached) => {
+      vi.mocked(deps.nws.getAlerts).mockResolvedValue(ok(cached));
+      await conditions();
+      clock = new Date(clock.getTime() + 6 * 60_000); // past the alerts TTL only
+      vi.mocked(deps.nws.getAlerts).mockResolvedValue(fail('nws'));
+      const r = await conditions();
+      expect(r.alerts).toEqual(cached);
+      expect(r.alertsStatus).toEqual({ status: 'stale', fetchedAt: '2026-10-26T12:20:00.000Z' });
+    });
+
+    it('is an error when the request fails with nothing cached', async () => {
+      vi.mocked(deps.nws.getAlerts).mockResolvedValue(fail('nws'));
+      const r = await conditions();
+      expect(r.alerts).toEqual([]);
+      expect(r.alertsStatus).toEqual({ status: 'error' });
+    });
   });
 
   it('caches responses, so a second request within the TTL calls no adapter', async () => {

@@ -48,6 +48,7 @@ const emptyConditions: ConditionsResponse = {
   flowSeries: [],
   daylight: [],
   alerts: [],
+  alertsStatus: { status: 'error' },
   sources: [{ id: 'nws', status: 'error', message: 'nws timed out' }],
 };
 const fakeConditions = () => vi.fn(async () => emptyConditions);

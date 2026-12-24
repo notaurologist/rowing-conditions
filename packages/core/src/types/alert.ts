@@ -8,6 +8,6 @@ export const Alert = z.object({
   headline: z.string().nullable(),
   severity: z.enum(['Extreme', 'Severe', 'Moderate', 'Minor', 'Unknown']),
   onset: UtcTime.nullable(),
-  ends: UtcTime.nullable(), // falls back to the alert's expiry when the source gives no end
+  ends: UtcTime.nullable(), // null when the source gives no end; never the message's own expiry (#161)
 });
 export type Alert = z.infer<typeof Alert>;

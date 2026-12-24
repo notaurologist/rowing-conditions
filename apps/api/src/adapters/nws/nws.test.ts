@@ -293,7 +293,7 @@ describe('getAlerts', () => {
     });
   });
 
-  it('uses the expiry when an alert has no end, and maps an unknown severity to Unknown', async () => {
+  it('keeps the end null when NWS gives none, whatever the expiry (#161), and maps an unknown severity to Unknown', async () => {
     const body = {
       features: [
         {
@@ -302,9 +302,9 @@ describe('getAlerts', () => {
             event: 'Special Weather Statement',
             headline: null,
             severity: 'Weird',
-            onset: null,
+            onset: '2026-10-26T15:34:00-04:00',
             ends: null,
-            expires: '2026-10-26T01:00:00-04:00',
+            expires: '2026-10-26T01:00:00-04:00', // the message lapses before the event starts
           },
         },
       ],
@@ -318,8 +318,8 @@ describe('getAlerts', () => {
           event: 'Special Weather Statement',
           headline: null,
           severity: 'Unknown',
-          onset: null,
-          ends: '2026-10-26T05:00:00.000Z',
+          onset: '2026-10-26T19:34:00.000Z',
+          ends: null,
         },
       ],
     });

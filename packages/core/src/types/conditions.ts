@@ -14,6 +14,11 @@ export const SourceStatus = z.object({
 });
 export type SourceStatus = z.infer<typeof SourceStatus>;
 
+// How the alerts request itself went, apart from the other calls to the same source (#161).
+// stale: the request failed and the alerts are the last list received. error: nothing to show.
+export const AlertsStatus = SourceStatus.pick({ status: true, fetchedAt: true });
+export type AlertsStatus = z.infer<typeof AlertsStatus>;
+
 // A flow forecast set aside because it disagreed with the latest reading (#82), kept so the app
 // can show it, dashed and never compared against limits (#144). Values are m³/s.
 export const FlowSetAside = z.object({
@@ -52,6 +57,9 @@ export const ConditionsResponse = z.object({
   ),
   daylight: z.array(DaylightTimes),
   alerts: z.array(Alert),
+  // Defaults to error so a copy kept from before it existed still parses, and its empty list isn't
+  // taken to mean there were no alerts.
+  alertsStatus: AlertsStatus.default({ status: 'error' }),
   sources: z.array(SourceStatus),
 });
 export type ConditionsResponse = z.infer<typeof ConditionsResponse>;
