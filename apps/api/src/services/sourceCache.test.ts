@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { createTestDatabase, createUnresponsiveDatabase } from '../../test/database.ts';
 import type { Logger, SourceError, SourceResult } from '../adapters/http.ts';
 import type { Database } from '../db/client.ts';
+import { createPendingWrites, type PendingWrites } from '../db/pendingWrites.ts';
 import { sourceCache as table } from '../db/schema.ts';
-import { cacheTtlMs, createSourceCache } from './sourceCache.ts';
+import { cacheTtlMs, createSourceCache, type SourceCacheOptions } from './sourceCache.ts';
 
 const MINUTE = 60_000;
 const Payload = z.object({ flow: z.number() });
@@ -16,19 +17,24 @@ const failed: SourceResult<Payload> = { ok: false, error: failure };
 
 let db: Database;
 let close: () => Promise<void>;
+let pause: () => () => void;
+let writes: PendingWrites;
 let clock: Date;
 let warn: ReturnType<typeof vi.fn<Logger['warn']>>;
 
 beforeEach(async () => {
-  ({ db, close } = await createTestDatabase());
+  ({ db, close, pause } = await createTestDatabase());
+  writes = createPendingWrites({ graceMs: 60_000 }); // settling waits for every write
   clock = new Date('2026-10-26T12:00:00.000Z');
   warn = vi.fn<Logger['warn']>();
 });
 afterEach(async () => {
+  await writes.settle(); // PGlite hangs if it's closed during a query
   await close();
 });
 
-const cache = () => createSourceCache({ db, logger: { warn }, now: () => clock });
+const cache = (options: Partial<SourceCacheOptions> = {}) =>
+  createSourceCache({ db, logger: { warn }, writes, now: () => clock, ...options });
 const advance = (ms: number) => {
   clock = new Date(clock.getTime() + ms);
 };
@@ -151,6 +157,7 @@ describe('source cache', () => {
       kind: 'nws:point',
       error: expect.any(String),
     });
+    await writes.settle();
     expect(warn).toHaveBeenCalledWith('cache: write failed', {
       kind: 'nws:point',
       error: expect.any(String),
@@ -167,6 +174,7 @@ describe('source cache', () => {
     const fetch = vi.fn(async () => ok({ flow: 5 }));
     expect(await get(fetch, c)).toMatchObject({ status: 'ok', data: { flow: 5 }, cached: false });
     expect(warn).toHaveBeenCalledWith('cache: read failed', expect.anything());
+    await writes.settle();
     expect(warn).toHaveBeenCalledWith('cache: write failed', expect.anything());
     ({ db, close } = await createTestDatabase()); // for afterEach
   });
@@ -174,13 +182,14 @@ describe('source cache', () => {
   it('fetches within a bounded time when the database stops answering (#122)', async () => {
     const unresponsive = await createUnresponsiveDatabase();
     try {
-      const c = createSourceCache({ db: unresponsive.db, logger: { warn }, timeoutMs: 50 });
+      const c = cache({ db: unresponsive.db, timeoutMs: 50 });
       const fetch = vi.fn(async () => ok({ flow: 5 }));
       expect(await get(fetch, c)).toMatchObject({ status: 'ok', data: { flow: 5 }, cached: false });
       expect(warn).toHaveBeenCalledWith('cache: read failed', {
         kind: 'usgs:latest',
         error: 'database did not answer within 50 ms',
       });
+      await writes.settle();
       expect(warn).toHaveBeenCalledWith('cache: write failed', {
         kind: 'usgs:latest',
         error: 'database did not answer within 50 ms',
@@ -188,6 +197,163 @@ describe('source cache', () => {
     } finally {
       await unresponsive.close();
     }
+  });
+});
+
+// A database that answers late or never (#166). Patience is a few milliseconds, so these are quick.
+describe('source cache with a slow database', () => {
+  const never = () => new Promise<SourceResult<Payload>>(() => {});
+  const seed = async (flow: number) => {
+    await get(async () => ok({ flow }));
+    await writes.settle();
+  };
+  const slowCache = (options: Partial<SourceCacheOptions> = {}) =>
+    cache({ patienceMs: 5, ...options });
+
+  it('asks the source once patience runs out, and does not wait for the write', async () => {
+    const resume = pause();
+    const c = slowCache();
+    expect(await get(async () => ok({ flow: 2 }), c)).toMatchObject({
+      status: 'ok',
+      data: { flow: 2 },
+      cached: false,
+    });
+    expect(warn).toHaveBeenCalledWith('cache: read slow; asking the source without it', {
+      kind: 'usgs:latest',
+      waitedMs: 5,
+    });
+    resume();
+    await writes.settle();
+    expect((await db.select().from(table))[0]?.payload).toEqual({ flow: 2 });
+  });
+
+  it('uses a fresh stored result that arrives before the source answers, with its real age', async () => {
+    await seed(1);
+    advance(MINUTE);
+    const resume = pause();
+    const fetch = vi.fn(never);
+    const result = get(fetch, slowCache());
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    resume();
+    expect(await result).toEqual({
+      status: 'ok',
+      data: { flow: 1 },
+      fetchedAt: '2026-10-26T12:00:00.000Z',
+      cached: true,
+    });
+  });
+
+  it('ignores an expired stored result that arrives while the source is still answering', async () => {
+    await seed(1);
+    advance(30 * MINUTE);
+    const resume = pause();
+    let release: (value: SourceResult<Payload>) => void = () => {};
+    const fetch = vi.fn(() => new Promise<SourceResult<Payload>>((r) => (release = r)));
+    const result = get(fetch, slowCache());
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    resume();
+    await db.select().from(table); // the late read has been answered by now
+    release(ok({ flow: 2 }));
+    expect(await result).toMatchObject({ status: 'ok', data: { flow: 2 }, cached: false });
+  });
+
+  it('waits for a late stored result when the source fails, rather than showing an error', async () => {
+    await seed(1);
+    advance(30 * MINUTE);
+    const resume = pause();
+    const fetch = vi.fn(async () => failed);
+    const result = get(fetch, slowCache());
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    resume();
+    expect(await result).toEqual({
+      status: 'stale',
+      data: { flow: 1 },
+      fetchedAt: '2026-10-26T12:00:00.000Z',
+      error: failure,
+    });
+  });
+
+  it('returns the error when the source fails and the database never answers', async () => {
+    const resume = pause();
+    const c = slowCache({ timeoutMs: 50 });
+    expect(await get(async () => failed, c)).toEqual({ status: 'error', error: failure });
+    resume();
+  });
+
+  it('joins a fetch still under way after a late stored result was served', async () => {
+    await seed(1);
+    const c = slowCache();
+    const resume = pause();
+    const fetch = vi.fn(never);
+    const first = get(fetch, c);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    resume();
+    await first;
+    advance(30 * MINUTE); // expired, so this call needs the source
+    void get(fetch, c);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not fetch a key again while its result is waiting to be written', async () => {
+    const resume = pause();
+    const c = slowCache();
+    const fetch = vi.fn(async () => ok({ flow: 1 }));
+    await get(fetch, c);
+    advance(MINUTE);
+    expect(await get(fetch, c)).toEqual({
+      status: 'ok',
+      data: { flow: 1 },
+      fetchedAt: '2026-10-26T12:00:00.000Z',
+      cached: true,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    resume();
+  });
+
+  it('waits out its patience once while the database is slow, not once per read', async () => {
+    const resume = pause();
+    const c = slowCache({ patienceMs: 200 });
+    const fetch = async () => ok({ flow: 1 });
+    await Promise.all([get(fetch, c, 'k1'), get(fetch, c, 'k2')]);
+    const started = performance.now();
+    await get(fetch, c, 'k3');
+    expect(performance.now() - started).toBeLessThan(150);
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    // Once the late reads are in, the database is trusted again.
+    resume();
+    await writes.settle();
+    await seed(1);
+    const unused = vi.fn(fetch);
+    expect(await get(unused, c)).toMatchObject({ cached: true });
+    expect(unused).not.toHaveBeenCalled();
+  });
+
+  it('does not let a write that was held up replace a newer result', async () => {
+    await get(async () => ok({ flow: 2 }));
+    await writes.settle();
+    advance(-MINUTE); // a result fetched a minute earlier, whose write arrives only now
+    const late = vi.fn(async () => ok({ flow: 1 }));
+    const resume = pause(); // so the source is asked without the stored result
+    await get(late, slowCache());
+    expect(late).toHaveBeenCalled();
+    resume();
+    await writes.settle();
+    expect((await db.select().from(table))[0]?.payload).toEqual({ flow: 2 });
+  });
+
+  it('never asks the source before the cache has answered when told to wait', async () => {
+    await seed(1);
+    const resume = pause();
+    const fetch = vi.fn(async () => ok({ flow: 2 }));
+    const result = slowCache().get('usgs:latest:A', 10 * MINUTE, Payload, fetch, {
+      waitForCache: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    resume();
+    expect(await result).toMatchObject({ data: { flow: 1 }, cached: true });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

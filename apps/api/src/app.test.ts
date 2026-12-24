@@ -2,7 +2,13 @@ import type { ConditionsResponse, Gauge, NearbyGauge, Reading } from '@rowing/co
 import { describe, expect, it, vi } from 'vitest';
 import type { SourceResult } from './adapters/http.ts';
 import type { FlowSource } from './adapters/types.ts';
-import { createApp, DEFAULT_RADIUS_KM, MAX_FLOW_GAUGES, MAX_RADIUS_KM } from './app.ts';
+import {
+  createApp,
+  DEFAULT_RADIUS_KM,
+  MAX_FLOW_GAUGES,
+  MAX_RADIUS_KM,
+  UNSAVED_FORECAST_HEADER,
+} from './app.ts';
 
 const montague: Gauge = {
   ref: 'usgs:USGS-01170500',
@@ -268,28 +274,56 @@ describe('GET /places/search', () => {
   });
 });
 
+describe('forecasts the database was slow to save (#166)', () => {
+  it('names them on a conditions response, after giving writes their chance', async () => {
+    let unsaved = ['MNTM3', 'WDEM3'];
+    const app = createApp({
+      usgs: fakeUsgs(),
+      conditions: fakeConditions(),
+      settleWrites: async () => {
+        unsaved = ['MNTM3']; // the other one is saved in time
+      },
+      unsavedForecasts: () => unsaved,
+    });
+    const res = await app.request('/conditions?lat=42.6&lon=-72.55');
+    expect(res.headers.get(UNSAVED_FORECAST_HEADER)).toBe('nwps:MNTM3');
+    expect(await res.json()).toEqual(emptyConditions);
+  });
+
+  it('sends no header when every forecast is saved', async () => {
+    const res = await request('/conditions?lat=42.6&lon=-72.55');
+    expect(res.headers.has(UNSAVED_FORECAST_HEADER)).toBe(false);
+  });
+
+  it('saves one on request, for an NWPS gauge only', async () => {
+    const saveForecast = vi.fn(async () => {});
+    const app = createApp({ usgs: fakeUsgs(), conditions: fakeConditions(), saveForecast });
+    expect((await app.request('/forecasts/nwps:MNTM3', { method: 'POST' })).status).toBe(204);
+    expect(saveForecast).toHaveBeenCalledWith('MNTM3');
+    for (const ref of ['usgs:USGS-01170500', 'nwps:..%2Fgauges', 'MNTM3'])
+      expect((await app.request(`/forecasts/${ref}`, { method: 'POST' })).status).toBe(400);
+    expect(saveForecast).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('errors', () => {
   const fakeErrorLog = () => {
     const events: unknown[] = [];
-    let flushed = 0;
     return {
       events,
-      flushed: () => flushed,
       record: vi.fn((event: unknown) => {
         events.push(event);
-      }),
-      flush: vi.fn(async () => {
-        flushed += 1;
       }),
     };
   };
 
   it('records an unhandled exception with the route pattern and answers 500 without details', async () => {
     const errorLog = fakeErrorLog();
+    const settleWrites = vi.fn(async () => {});
     const conditions = vi.fn(async () => {
       throw new TypeError('boom at 42.6,-72.55');
     });
-    const res = await createApp({ usgs: fakeUsgs(), conditions, errorLog }).request(
+    const res = await createApp({ usgs: fakeUsgs(), conditions, errorLog, settleWrites }).request(
       '/conditions?lat=42.6&lon=-72.55',
     );
     expect(res.status).toBe(500);
@@ -302,29 +336,34 @@ describe('errors', () => {
         details: { name: 'TypeError', message: 'boom at 42.6,-72.55', stack: expect.any(String) },
       },
     ]);
-    expect(errorLog.flushed()).toBe(1);
+    expect(settleWrites).toHaveBeenCalledTimes(1);
   });
 
-  it('records nothing for a bad request, and still flushes', async () => {
+  it('records nothing for a bad request, and still settles writes', async () => {
     const errorLog = fakeErrorLog();
+    const settleWrites = vi.fn(async () => {});
     const res = await createApp({
       usgs: fakeUsgs(),
       conditions: fakeConditions(),
       errorLog,
+      settleWrites,
     }).request('/conditions?lat=north');
     expect(res.status).toBe(400);
     expect(errorLog.events).toEqual([]);
-    expect(errorLog.flushed()).toBe(1);
+    expect(settleWrites).toHaveBeenCalledTimes(1);
   });
 
-  it('waits for recorded events to be written before responding', async () => {
+  it('waits for database writes to settle before responding', async () => {
     let release: () => void = () => {};
     const written = new Promise<void>((resolve) => {
       release = resolve;
     });
     let responded = false;
-    const errorLog = { record: vi.fn(), flush: vi.fn(() => written) };
-    const app = createApp({ usgs: fakeUsgs(), conditions: fakeConditions(), errorLog });
+    const app = createApp({
+      usgs: fakeUsgs(),
+      conditions: fakeConditions(),
+      settleWrites: () => written,
+    });
     const pending = Promise.resolve(app.request('/health')).then(() => {
       responded = true;
     });

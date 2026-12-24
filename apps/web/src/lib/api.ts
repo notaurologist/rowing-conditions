@@ -33,19 +33,29 @@ export async function fetchPlaces(client: ApiClient, query: string) {
   return body.places;
 }
 
-export function fetchConditions(
+export async function fetchConditions(
   client: ApiClient,
   at: Coordinates & { gaugeRef?: GaugeRef; flowGaugeRefs?: readonly GaugeRef[] },
 ) {
-  return parseResponse(
-    client.conditions.$get({
-      query: {
-        ...coordinateQuery(at),
-        ...(at.gaugeRef ? { gaugeRef: at.gaugeRef } : {}),
-        ...(at.flowGaugeRefs?.length ? { flowGaugeRefs: at.flowGaugeRefs.join(',') } : {}),
-      },
-    }),
-  );
+  const response = await client.conditions.$get({
+    query: {
+      ...coordinateQuery(at),
+      ...(at.gaugeRef ? { gaugeRef: at.gaugeRef } : {}),
+      ...(at.flowGaugeRefs?.length ? { flowGaugeRefs: at.flowGaugeRefs.join(',') } : {}),
+    },
+  });
+  saveForecasts(client, response.headers.get('Unsaved-Forecast'));
+  return parseResponse(response);
+}
+
+// Has the API finish archiving forecasts its database was too slow to save before answering (#166).
+// In the background: the conditions are complete without it, so a failure changes nothing here.
+function saveForecasts(client: ApiClient, unsaved: string | null) {
+  for (const ref of unsaved?.split(',') ?? []) {
+    client.forecasts[':ref']
+      .$post({ param: { ref } }, { init: { keepalive: true } }) // outlives the page
+      .catch(() => {});
+  }
 }
 
 export type Conditions = Awaited<ReturnType<typeof fetchConditions>>;

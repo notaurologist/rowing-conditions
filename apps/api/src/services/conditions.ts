@@ -12,7 +12,6 @@ import {
   type Trend,
   TrendMetric,
   trendOf,
-  UtcTime,
 } from '@rowing/core';
 import { z } from 'zod';
 import type { FlowForecastSource, FlowSource, WeatherSource } from '../adapters/types.ts';
@@ -20,6 +19,7 @@ import type { ForecastArchive } from './forecastArchive.ts';
 import { withLatestMeasurements } from './latestMeasurements.ts';
 import { flowDisagreement, riverHours } from './riverHours.ts';
 import { type CachedResult, cacheTtlMs, type SourceCache } from './sourceCache.ts';
+import { getStageFlow } from './stageFlow.ts';
 
 export const FORECAST_HOURS = 48;
 // Cached longer than shown, so a cached forecast still covers the next 48 hours as time passes.
@@ -32,11 +32,6 @@ const TREND_HISTORY_HOURS = 4;
 // Schemas for cached payloads: stored JSON is re-validated on read.
 const Readings = z.array(Reading);
 const ForecastPoints = z.array(ForecastPoint);
-const StageFlowPayload = z.object({
-  observed: Readings,
-  forecast: ForecastPoints,
-  issuedAt: UtcTime.nullable(),
-});
 const WeatherPointPayload = z.object({
   gridId: z.string(),
   gridX: z.number(),
@@ -134,17 +129,7 @@ export async function getConditions(
 
   async function river(ref: GaugeRef, withHistory = false): Promise<River> {
     const { source, id } = splitRef(ref);
-    const stageFlow = (lid: string) =>
-      track(
-        'nwps',
-        cache.get(`nwps:stageflow:${lid}`, cacheTtlMs.nwpsStageFlow, StageFlowPayload, async () => {
-          const result = await nwps.getStageFlow(lid);
-          // Each new forecast is kept, so it can later be compared with what was measured (#81).
-          if (result.ok && result.data.issuedAt && result.data.forecast.length > 0)
-            await deps.archive?.record(lid, result.data.issuedAt, result.data.forecast);
-          return result;
-        }),
-      );
+    const stageFlow = (lid: string) => track('nwps', getStageFlow(deps, lid));
     const nwpsGauge = (identifier: string) =>
       trackLookup(
         'nwps',

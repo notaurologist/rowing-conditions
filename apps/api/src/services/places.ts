@@ -20,6 +20,9 @@ export function createPlaceSearch(deps: { geocoder: Geocoder; cache: SourceCache
       cacheTtlMs.placeSearch,
       Places,
       () => deps.geocoder.search(normalized),
+      // A search needs the database for its request gate, so asking before the cache has answered
+      // would save no time and could send Nominatim a query that's already stored.
+      { waitForCache: true },
     );
     return result.status === 'error'
       ? { ok: false, error: result.error }

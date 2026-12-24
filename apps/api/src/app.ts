@@ -5,6 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { SourceError } from './adapters/http.ts';
 import type { FlowSource } from './adapters/types.ts';
+import type { PendingWrites } from './db/pendingWrites.ts';
 import type { ConditionsInput } from './services/conditions.ts';
 import type { ErrorLog } from './services/errorLog.ts';
 import type { SearchPlaces } from './services/places.ts';
@@ -13,8 +14,16 @@ export interface AppDeps {
   usgs: FlowSource;
   conditions: (input: ConditionsInput) => Promise<ConditionsResponse>;
   searchPlaces?: SearchPlaces; // absent when place search is turned off (GEOCODING_ENABLED=false)
-  errorLog?: Pick<ErrorLog, 'record' | 'flush'>; // absent in tests that don't need it
+  errorLog?: Pick<ErrorLog, 'record'>; // absent in tests that don't need it
+  settleWrites?: PendingWrites['settle']; // awaited before each response
+  unsavedForecasts?: () => string[]; // NWPS gauges whose latest forecast isn't archived yet
+  saveForecast?: (lid: string) => Promise<void>;
 }
+
+// NWPS gauge refs, comma-separated, whose forecast wasn't saved before the response went out
+// because the database was slow. After loading conditions, the client asks for each with POST /forecasts/:ref,
+// so the save finishes without anyone waiting for it (#166).
+export const UNSAVED_FORECAST_HEADER = 'Unsaved-Forecast';
 
 export const MAX_RADIUS_KM = 100;
 export const DEFAULT_RADIUS_KM = 25;
@@ -54,6 +63,8 @@ const ConditionsQuery = z.object({
     .optional(),
 });
 
+const NwpsRef = z.string().regex(/^nwps:[A-Za-z0-9]{1,10}$/, 'Expected nwps:<id>');
+
 const PlaceQuery = z.object({ q: z.string().trim().min(2).max(200) });
 
 const upstreamError = (error: SourceError) => ({
@@ -76,11 +87,14 @@ export function createApp(deps: AppDeps) {
         });
         return c.json({ error: { message: 'Something went wrong on the server.' } }, 500);
       })
-      // Recorded events are written before the response goes out, so a function instance isn't
-      // frozen with writes pending.
-      .use(async (_c, next) => {
+      // Database writes get a chance to finish before the response goes out, so a function instance
+      // isn't frozen with them pending.
+      .use(async (c, next) => {
         await next();
-        await deps.errorLog?.flush();
+        await deps.settleWrites?.();
+        const unsaved = deps.unsavedForecasts?.() ?? [];
+        if (unsaved.length > 0)
+          c.header(UNSAVED_FORECAST_HEADER, unsaved.map((lid) => `nwps:${lid}`).join(','));
       })
 
       .get('/health', (c) => c.json({ status: 'ok' }))
@@ -95,6 +109,13 @@ export function createApp(deps: AppDeps) {
           ...(flowGaugeRefs?.length ? { flowGaugeRefs } : {}),
         });
         return c.json(response, 200);
+      })
+
+      // Archives a gauge's current forecast. It takes nothing from the client but the gauge, and
+      // goes through the cache, so repeating it doesn't send NWPS more requests.
+      .post('/forecasts/:ref', zValidator('param', z.object({ ref: NwpsRef })), async (c) => {
+        await deps.saveForecast?.(c.req.valid('param').ref.slice('nwps:'.length));
+        return c.body(null, 204);
       })
 
       // Search runs only when the user submits, never per keystroke: Nominatim forbids autocomplete.

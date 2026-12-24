@@ -13,10 +13,10 @@ const place: Place = {
 
 // A cache that records its keys and always calls through.
 function passThroughCache() {
-  const keys: { key: string; ttlMs: number }[] = [];
+  const keys: { key: string; ttlMs: number; waitForCache?: boolean }[] = [];
   const cache: SourceCache = {
-    get: async (key, ttlMs, _schema, fetch) => {
-      keys.push({ key, ttlMs });
+    get: async (key, ttlMs, _schema, fetch, options) => {
+      keys.push({ key, ttlMs, ...options });
       const result = await fetch();
       return result.ok
         ? { status: 'ok', data: result.data, fetchedAt: '2026-10-26T00:00:00.000Z', cached: false }
@@ -34,7 +34,12 @@ describe('createPlaceSearch', () => {
 
     expect(await searchPlaces('  Turners   FALLS ')).toEqual({ ok: true, data: [place] });
     expect(keys).toEqual([
-      { key: 'nominatim:search:turners falls', ttlMs: cacheTtlMs.placeSearch },
+      // Waits for the cache, so a stored search is never sent to Nominatim again (#166).
+      {
+        key: 'nominatim:search:turners falls',
+        ttlMs: cacheTtlMs.placeSearch,
+        waitForCache: true,
+      },
     ]);
     expect(search).toHaveBeenCalledWith('turners falls');
   });
