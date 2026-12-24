@@ -83,19 +83,26 @@ describe('TimelineSection', () => {
     for (const row of ['flow', 'wind', 'airTemp', 'rain'])
       expect(html).toContain(`data-row="${row}"`);
     expect(html).not.toContain('data-row="waterTemp"'); // Montague doesn't measure it
-    expect(text).toContain('River flow cfs, limit 3,100');
-    expect(text).toContain('Wind mph, sustained to gusts; gust limit 15');
-    expect(text).toContain('Air temperature °F, limit 35°');
+    expect(text).toContain('River flow 3,090 cfs');
+    expect(text).toContain('Wind 6, gusts 12 mph speed to gusts');
+    expect(text).toContain('Air temperature 65 °F');
+    expect(text).toContain('Rain chance 2%');
     expect(text).toMatch(/Mon 26 .*Tue 27 .*Wed 28/);
   });
 
-  it('draws each limit as a labelled line with the room and the excess filled', () => {
+  it('draws each limit as a labelled line, with what is past it hatched and in its own color', () => {
     const { html } = render();
     expect(html.match(/class="mg-limit"/g)).toHaveLength(3);
     expect(html).toContain('>limit 3,100<');
     expect(html).toContain('>gust limit 15<');
-    expect(html).toMatch(/class="[^"]*mg-room/);
-    expect(html).toMatch(/class="[^"]*mg-over/);
+    expect(html).toMatch(/class="mg-past" style="clip-path:polygon\(/);
+    expect(html).toContain('mg-line-past');
+  });
+
+  it('hatches nothing when every value meets its limits', () => {
+    const { html } = render({ ...clubA, thresholds: [] });
+    expect(html).not.toContain('mg-past');
+    expect(html).not.toContain('mg-line-past');
   });
 
   it('shows the latest measurements as dots with their time', () => {
@@ -115,20 +122,11 @@ describe('TimelineSection', () => {
     );
   });
 
-  it('marks the windows within the limits with edges, without words', () => {
-    // A limit the forecast isn't close to, so the windows are plainly within (#168).
-    const [flow, ...rest] = clubA.thresholds;
-    const roomy = flow && { ...flow, value: toInternal('flow', 20_000, 'cfs') };
-    const { html, text } = render({ ...clubA, thresholds: roomy ? [roomy, ...rest] : rest });
-    expect(html).toContain('class="mg-window-edge"');
-    expect(text).not.toContain('window');
-  });
-
   it('reads out every row at the next window, with a slider for the hour', () => {
     const { html, text } = render();
-    expect(text).toContain('3,090 cfs · 10 under');
-    expect(text).toContain('6, gusts 12 mph · 3 under · from W');
-    expect(text).toContain('65 °F · 30 above');
+    expect(text).toContain('3,090 cfs 10 under · close to limit');
+    expect(text).toContain('6, gusts 12 mph speed to gusts 3 under · from W');
+    expect(text).toContain('65 °F 30 above');
     expect(html).toMatch(/<input type="range" min="0" max="47" step="1" value="6"/);
   });
 
@@ -164,10 +162,10 @@ describe('TimelineSection', () => {
     expect(paths(render().html, 'mg-line-flow')[0]).toMatch(/^M1\.042,/);
   });
 
-  it('shades twilight and night', () => {
-    const { html } = render();
-    expect(html).toContain('mg-light mg-twilight');
-    expect(html).toContain('mg-light mg-night');
+  it('shades night in every row, and gives the hour’s light in words', () => {
+    const { html, text } = render();
+    expect(html.match(/class="mg-night[ "]/g)).toHaveLength(2 * 4);
+    expect(text).toContain('Today 2 PM · daylight');
   });
 
   it('has no status, limits or windows without a rule set, and says so', () => {
@@ -177,7 +175,6 @@ describe('TimelineSection', () => {
     );
     expect(html).not.toContain('mg-status');
     expect(html).not.toContain('class="mg-limit"');
-    expect(html).not.toContain('mg-window-edge');
   });
 
   it('says once when a limit cannot be checked here', () => {
@@ -294,7 +291,6 @@ describe('TimelineSection set-aside flow forecast (#144)', () => {
     }
     const { html } = render(clubA, conditions);
     expect(html).toContain('mg-status-probablyWithin');
-    expect(html).toContain('mg-window-edge mg-window-edge-probable');
   });
 
   it('draws nothing dashed without a set-aside forecast', () => {

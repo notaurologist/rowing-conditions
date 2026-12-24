@@ -2,27 +2,26 @@
    components.css. */
 
 .app-header {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--hair);
+  /* On a wide screen its contents line up with the page's column. */
+  padding: var(--space-2) max(var(--gutter), (100vw - var(--page-width)) / 2 + var(--gutter));
 }
 
 .page {
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: 16px;
+  padding: 0 var(--gutter) var(--space-6);
 }
 
 .error-detail {
   white-space: pre-wrap;
   padding: 8px;
   background: var(--surface);
-  border-radius: 4px;
 }
 
 .hint,
 .coordinates,
 .gauge-detail {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .location-setup {
@@ -50,13 +49,12 @@
   min-height: 260px;
   max-height: 480px;
   border: 1px solid var(--hair);
-  border-radius: 6px;
 }
 
 .map-loading {
   display: grid;
   place-items: center;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .timeline .map-problem {
@@ -69,7 +67,6 @@
 
 .gauge-choice {
   border: 1px solid var(--hair);
-  border-radius: 6px;
   margin: 0;
   padding: 8px 12px 12px;
   display: flex;
@@ -110,7 +107,19 @@
 }
 
 .location-bar .field {
-  flex: 1 1 200px;
+  flex: 1 1 150px;
+}
+
+/* Quiet next to the answer below them, but still 44 px tall. */
+.location-bar button,
+.rule-set-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .place-search {
@@ -142,7 +151,7 @@
 
 .attribution {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--ink-2);
   margin-top: 6px;
 }
 
@@ -166,46 +175,64 @@
   margin: 20px 0 8px;
 }
 
+/* A ruled list: the name on the left, the number on the right, and its source below. */
 .readings {
   list-style: none;
   margin: 12px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 0 var(--space-6);
 }
 
 .reading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--hair);
-  border-radius: 6px;
-  background: var(--surface);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hair);
+}
+
+.reading > * {
+  grid-column: 1 / -1;
+}
+
+.reading-label {
+  grid-column: 1;
+}
+
+.reading-value,
+.reading-missing {
+  grid-column: 2;
+  text-align: right;
 }
 
 .reading-flagged {
-  border-style: dashed;
+  border-top: 2px dashed var(--problem);
 }
 
 .reading-label {
   font-weight: 600;
 }
 
-.reading-number {
-  font-size: 1.6rem;
+.reading-value {
+  font-family: var(--font-display);
+  font-size: var(--text-value);
   font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .reading-missing {
   font-style: italic;
-  color: var(--muted);
+  color: var(--ink-2);
   padding: 6px 0;
 }
 
 .reading-meta {
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 0.85rem;
 }
 
@@ -215,7 +242,7 @@
 
 .reading-trend-unknown {
   font-style: italic;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .qualifiers {
@@ -231,7 +258,9 @@
 
 .flag {
   margin: 4px 0 0;
+  color: var(--problem);
   font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .daylight {
@@ -242,7 +271,7 @@
 }
 
 .daylight dt {
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 0.85rem;
 }
 
@@ -257,7 +286,12 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+}
+
+.alerts .notice {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hair);
+  background: none;
 }
 
 .alerts p {
@@ -272,56 +306,33 @@
   margin-bottom: 8px;
 }
 
-/* The meteogram (features/timeline/Meteogram.tsx). Row labels sit in a left column on wide
-   screens and above their rows on phones; the plot keeps the full width either way. */
+/* The meteogram (features/timeline/Meteogram.tsx). Each row is a band of its reading's color from
+   edge to edge of the page, at every width, with the plot inset by the page's gutter. */
 .meteogram {
   container-type: inline-size;
-  --lw: 156px;
-  margin-top: var(--space-4);
+  margin: 0 calc(-1 * var(--gutter));
 }
 
 .mg-chart {
   position: relative;
+  padding-top: var(--space-3);
 }
 
-.mg-row {
-  display: grid;
-  grid-template-columns: var(--lw) minmax(0, 1fr);
-}
-
-.mg-data-row {
-  margin-top: var(--space-3);
-}
-
-.mg-label {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding-right: var(--space-3);
-}
-
-.mg-name {
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.mg-sub {
-  font-size: var(--text-xs);
-  color: var(--muted);
+.mg-axis,
+.mg-status-row {
+  margin: 0 var(--gutter);
 }
 
 .mg-axis {
   position: relative;
-  height: 22px;
+  height: 24px;
 }
 
 .mg-day {
   position: absolute;
-  top: 2px;
-  margin-left: var(--space-1);
+  top: 0;
   font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--ink-2);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -331,16 +342,25 @@
 
 .mg-sel-time {
   position: absolute;
-  top: 1px;
-  transform: translateX(-50%);
+  top: 0;
   padding: 0 6px;
-  border-radius: var(--radius-sm);
   background: var(--ink);
   color: var(--paper);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   white-space: nowrap;
-  z-index: 3;
+}
+
+.mg-status-row {
+  padding-bottom: var(--space-3);
+}
+
+.mg-status-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  padding-bottom: var(--space-1);
 }
 
 .mg-status {
@@ -357,11 +377,6 @@
   box-sizing: border-box;
   border-left: 1px solid var(--paper);
   border-right: 1px solid var(--paper);
-  border-radius: var(--radius-sm);
-}
-
-.mg-status-row + .mg-status-row {
-  margin-top: var(--space-1);
 }
 
 .mg-status-empty {
@@ -369,49 +384,206 @@
   align-items: center;
   min-height: 26px;
   font-size: var(--text-sm);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .mg-status-within {
-  background: var(--within);
+  background: var(--strip-within);
+}
+
+.mg-status-probablyWithin {
+  background: var(--strip-probable);
 }
 
 .mg-status-outside {
-  background: color-mix(in srgb, var(--over) 40%, var(--paper));
+  background: var(--strip-outside);
 }
 
 .mg-status-unknown {
-  background: color-mix(in srgb, var(--unknown) 35%, var(--paper));
+  background: var(--strip-unknown);
+}
+
+/* A row's colors: its band, the band at night, its line, and the fill under the line. */
+.mg-row {
+  --band: var(--paper);
+  position: relative;
+  padding: var(--space-2) var(--gutter);
+  background: var(--band);
+}
+
+.mg-row[data-row="flow"] {
+  --band: var(--flow);
+  --band-night: var(--flow-night);
+  --line: var(--flow-line);
+  --area: var(--flow-area);
+}
+
+.mg-row[data-row="gaugeHeight"] {
+  --band: var(--gauge);
+  --band-night: var(--gauge-night);
+  --line: var(--gauge-line);
+  --area: var(--gauge-area);
+}
+
+.mg-row[data-row="wind"] {
+  --band: var(--wind);
+  --band-night: var(--wind-night);
+  --line: var(--wind-line);
+}
+
+.mg-row[data-row="airTemp"] {
+  --band: var(--air);
+  --band-night: var(--air-night);
+  --line: var(--air-line);
+}
+
+.mg-row[data-row="waterTemp"] {
+  --band: var(--water);
+  --band-night: var(--water-night);
+  --line: var(--water-line);
+}
+
+.mg-row[data-row="combinedTempF"] {
+  --band: var(--combined);
+  --band-night: var(--combined-night);
+  --line: var(--combined-line);
+}
+
+.mg-row[data-row="rain"] {
+  --band: var(--rain);
+  --band-night: var(--rain-night);
+  --line: var(--rain-line);
+}
+
+.mg-nights {
+  position: absolute;
+  inset: 0 var(--gutter);
+}
+
+.mg-night {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--band-night);
+}
+
+.mg-night-first {
+  margin-left: calc(-1 * var(--gutter));
+}
+
+.mg-night-last {
+  margin-right: calc(-1 * var(--gutter));
+}
+
+.mg-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.mg-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mg-value {
+  justify-self: end;
+  font-family: var(--font-display);
+  font-size: var(--text-value);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.mg-row[data-row="flow"] .mg-value {
+  font-size: var(--text-value-lg);
+}
+
+.mg-sub,
+.mg-notes {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.mg-notes {
+  grid-column: 1 / -1;
+  display: grid;
+  text-align: right;
+}
+
+.mg-sub {
+  grid-column: 1 / -1;
+  order: 1; /* below the notes, which belong to the number */
+}
+
+/* "speed to gusts" is short enough to go beside the name. */
+.mg-row[data-row="wind"] .mg-head {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.mg-row[data-row="wind"] .mg-sub {
+  grid-area: 1 / 2;
+}
+
+.mg-note {
+  display: inline-block;
+}
+
+.mg-note-dot {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.mg-notes > span {
+  grid-area: 1 / 1;
+}
+
+.mg-notes-space {
+  visibility: hidden;
+}
+
+.mg-note-outside {
+  color: var(--over);
+  font-weight: 600;
+}
+
+.mg-note-doubt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mg-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.mg-arrows {
+  position: relative;
+  height: 20px;
+}
+
+.mg-arrow {
+  position: absolute;
+  top: 4px;
+  width: 12px;
+  height: 14px;
+  margin-left: -6px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
 }
 
 .mg-plot {
   position: relative;
-  border-bottom: 1px solid var(--hair);
+  margin-top: var(--space-2);
 }
 
-.mg-light,
-.mg-midnight,
-.mg-window-edge {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-
-.mg-twilight {
-  background: var(--twilight);
-}
-
-.mg-night {
-  background: var(--night);
-}
-
-.mg-midnight {
-  border-left: 1px solid var(--hair);
-}
-
-.mg-window-edge {
-  border-left: 1px solid var(--within);
-  opacity: 0.55;
+.mg-row[data-row="rain"] .mg-plot {
+  margin-top: 18px;
 }
 
 .mg-svg {
@@ -423,195 +595,198 @@
 }
 
 .mg-svg path,
-.mg-svg rect {
+.mg-marks line {
   vector-effect: non-scaling-stroke;
 }
 
+/* Round ends, so a single hour between two gaps still shows as a dot. */
 .mg-line {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 2px;
+  stroke: var(--line);
+  stroke-width: 2.5px;
   stroke-linejoin: round;
-}
-
-.mg-line-flow,
-.mg-line-gaugeHeight {
-  stroke: var(--water);
-  stroke-width: 2.2px;
-}
-
-.mg-line-wind {
-  stroke: var(--wind);
+  stroke-linecap: round;
 }
 
 .mg-line-gust {
-  stroke: var(--gust-edge);
+  stroke: var(--gust-line);
   stroke-width: 1.2px;
+}
+
+.mg-line-past {
+  stroke: var(--over);
+}
+
+/* A flow forecast set aside for disagreeing with the gauge (#144): a doubted value (decision
+   0020). Dashed, with nothing filled under it, so it isn't told apart by color alone. */
+.mg-line-set-aside {
+  stroke-dasharray: 6 5;
+  stroke-linecap: butt;
 }
 
 .mg-gust-band {
   fill: var(--gust-fill);
 }
 
-.mg-room {
-  fill: var(--room);
-}
-
-.mg-over {
-  fill: var(--over-fill);
+.mg-area {
+  fill: var(--area);
 }
 
 .mg-bar {
-  fill: var(--rain);
+  fill: var(--line);
+}
+
+/* Past a limit. Hard-edged stripes, cut to the shape between the line and its limit. */
+.mg-past {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, var(--over) 0 2px, transparent 2px 6px);
+}
+
+.mg-row[data-row="rain"] .mg-past {
+  background-color: var(--band);
+}
+
+.mg-marks {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  height: 100%;
+  overflow: visible;
+  stroke: var(--ink);
+  stroke-width: 1px;
 }
 
 .mg-limit {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px solid var(--ink);
+  height: 0;
+  border-top: 1.5px solid var(--ink);
 }
 
+/* Over a line or hatching, an outline in the band's color keeps the words clear. */
+.mg-limit-label,
+.mg-scale,
+.mg-gap,
+.mg-dot-label {
+  text-shadow:
+    1px 0 var(--band),
+    -1px 0 var(--band),
+    0 1px var(--band),
+    0 -1px var(--band),
+    1px 1px var(--band),
+    -1px -1px var(--band),
+    1px -1px var(--band),
+    -1px 1px var(--band),
+    0 0 3px var(--band),
+    0 0 3px var(--band);
+}
+
+/* chartGeometry.ts places these, and has this height and gap. */
 .mg-limit-label {
   position: absolute;
-  right: 0;
-  bottom: 2px;
-  padding-left: 6px;
-  background: var(--paper);
-  font-size: var(--text-xs);
+  font-size: var(--text-label);
   font-weight: 600;
+  line-height: 17px;
   white-space: nowrap;
+}
+
+.mg-limit-label-above {
+  bottom: 3px;
+}
+
+.mg-limit-label-below {
+  top: 3px;
 }
 
 .mg-scale {
   position: absolute;
-  right: calc(100% + 8px);
-  font-size: 11px;
-  color: var(--muted);
+  top: 0;
+  left: 10px;
+  font-size: var(--text-xs);
+  line-height: 14px;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
 .mg-scale-bottom {
-  transform: translateY(-100%);
+  top: auto;
+  bottom: 0;
 }
 
-.mg-arrow {
+/* The rain row's plot is too short to hold its number. */
+.mg-scale-over {
+  top: -15px;
+  left: 0;
+}
+
+/* A long stretch with no value, in words, so an empty band isn't taken for a calm one. */
+.mg-gap {
   position: absolute;
-  top: 3px;
-  width: 15px;
-  height: 15px;
-  margin-left: -7.5px;
-  fill: none;
-  stroke: var(--wind);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  transform: translate(-50%, -50%);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .mg-dot {
   position: absolute;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border-radius: 999px;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--paper);
-  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border: 1.5px solid var(--band);
+  border-radius: 50%;
+  background: var(--line);
 }
 
 .mg-dot-label {
   position: absolute;
-  margin-left: 10px;
+  margin-left: 30px; /* past the hours a reading is held for, on a phone */
   transform: translateY(-50%);
-  padding: 0 4px;
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  font-size: var(--text-xs);
+  font-size: var(--text-label);
+  font-weight: 600;
   white-space: nowrap;
-  z-index: 1;
 }
 
 .mg-sel {
   position: absolute;
   top: 0;
+  bottom: calc(-1 * var(--space-2));
+  margin-left: -0.75px;
+  border-left: 1.5px solid var(--ink);
+}
+
+.mg-row[data-row="rain"] .mg-sel {
   bottom: 0;
-  border-left: 1px solid var(--ink);
-  pointer-events: none;
-  z-index: 2;
 }
 
-.mg-readout {
-  position: absolute;
-  transform: translate(8px, -120%);
-  padding: 0 5px;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.mg-readout-left {
-  transform: translate(calc(-100% - 8px), -120%);
-}
-
-.mg-readout-below {
-  transform: translate(8px, 20%);
-}
-
-.mg-readout-left.mg-readout-below {
-  transform: translate(calc(-100% - 8px), 20%);
-}
-
-.mg-readout-middle {
-  transform: translate(8px, -50%);
-}
-
-.mg-readout-left.mg-readout-middle {
-  transform: translate(calc(-100% - 8px), -50%);
-}
-
-.mg-message {
-  margin: 0;
-  position: absolute;
-  top: 50%;
-  left: var(--space-2);
-  transform: translateY(-50%);
-  font-size: var(--text-sm);
-  color: var(--muted);
+.mg-ticks {
+  position: relative;
+  height: 20px;
 }
 
 .mg-tick {
   position: absolute;
-  top: 2px;
+  top: 3px;
   transform: translateX(-50%);
   font-size: var(--text-xs);
-  color: var(--muted);
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
 .mg-pointer {
   position: absolute;
-  top: 0;
-  bottom: 22px;
-  left: var(--lw);
-  right: 0;
-  z-index: 4;
+  inset: 0 var(--gutter);
   touch-action: pan-y;
-}
-
-.mg-scrub-row {
-  margin-top: var(--space-3);
 }
 
 .mg-scrub {
   display: flex;
   flex-wrap: wrap; /* on phones the hour and its light go below the slider */
   align-items: center;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
+  padding: var(--space-1) var(--gutter) 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
@@ -619,29 +794,80 @@
 .mg-scrub input {
   flex: 1 1 10em;
   min-width: 0;
-  accent-color: var(--ink);
+  height: var(--control-height);
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .mg-scrub-time {
-  margin-left: auto;
   min-width: 8em;
-  text-align: right;
-  white-space: nowrap;
+}
+
+/* Room for the value beside the name: one line, with the notes next to the number they explain. */
+@container (min-width: 700px) {
+  .mg-head,
+  .mg-row[data-row="wind"] .mg-head {
+    grid-template-columns: 9.5em 15rem minmax(0, 1fr) auto;
+  }
+
+  .mg-value {
+    justify-self: start;
+  }
+
+  .mg-sub,
+  .mg-row[data-row="wind"] .mg-sub {
+    grid-area: 1 / 4;
+  }
+
+  /* Clear of the selected hour's line when that is the first hour. */
+  .mg-scale:not(.mg-scale-over) {
+    left: 20px;
+  }
+
+  .mg-day-near {
+    visibility: visible;
+  }
+
+  .mg-day-near-wide {
+    visibility: hidden;
+  }
+
+  .mg-value {
+    grid-area: 1 / 2;
+  }
+
+  .mg-notes {
+    grid-area: 1 / 3;
+    text-align: left;
+  }
+
+  .mg-message {
+    grid-column: 2 / -1;
+  }
+}
+
+@container (max-width: 699px) {
+  /* The hour, its light and its fog get their own two lines, so text that wraps isn't cut off
+     and doesn't reflow the page as the hour changes (#164). */
+  .mg-scrub-time {
+    flex-basis: 100%;
+    min-height: 2lh;
+  }
 }
 
 .timeline {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 
 /* The wind over the water at the readout's hour: muted tiles, arrows where the wind blows. */
 .wind-map {
   min-width: 0;
-  margin: var(--space-4) 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .wind-map .leaflet-container .leaflet-control-attribution {
   background: color-mix(in srgb, var(--paper) 80%, transparent);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .wind-map .leaflet-container .leaflet-control-attribution a {
@@ -651,12 +877,10 @@
 .wind-map-frame {
   position: relative;
   height: 200px;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
-.wind-map-tiles {
+.wind-map .wind-map-tiles {
   height: 100%;
   background: var(--surface);
 }
@@ -686,7 +910,7 @@
   width: 26px;
   height: 26px;
   fill: none;
-  stroke: var(--wind);
+  stroke: var(--ink);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -695,109 +919,16 @@
 }
 
 .wind-map figcaption {
-  margin-top: var(--space-2);
+  margin: var(--space-2) var(--gutter) 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
-@container (max-width: 600px) {
-  /* Not on .meteogram: it is the container, and a container query can't style its container.
-     Set there, the pointer layer kept the 156 px label column and missed touches on the left. */
-  .meteogram > * {
-    --lw: 0px;
-  }
-
-  .mg-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .mg-label {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 0 var(--space-2);
-    padding: var(--space-2) 0 var(--space-1);
-  }
-
-  .mg-empty,
-  .mg-sel-time {
-    display: none;
-  }
-
-  .mg-day-near {
-    visibility: visible;
-  }
-
-  .mg-data-row {
-    margin-top: var(--space-1);
-  }
-
-  /* No label column on phones, so the scale sits inside the plot's top and bottom left corners. */
-  .mg-scale {
-    right: auto;
-    left: 10px; /* clear of the measured dot at the current time */
-    padding: 0 2px;
-    border-radius: var(--radius-sm);
-    background: var(--paper);
-    font-size: 10px;
-    line-height: 1.3;
-    z-index: 1;
-  }
-
-  /* A readout beside the line would run off a phone's narrow plot, so it sits against the edge
-     away from the selected hour. */
-  .mg-readout {
-    left: auto !important;
-    right: 0;
-    white-space: normal; /* a readout longer than the plot wraps instead of running off it */
-  }
-
-  .mg-readout-left {
-    left: 0 !important;
-    right: auto;
-  }
-
-  .mg-readout,
-  .mg-readout-left {
-    transform: translateY(-120%);
-  }
-
-  /* Pinned left, the readout would cover the measured dot's label. */
-  .mg-plot:has(.mg-readout-left) .mg-dot-label {
-    display: none;
-  }
-
-  .mg-readout-below,
-  .mg-readout-left.mg-readout-below {
-    transform: translateY(20%);
-  }
-
-  .mg-readout-middle,
-  .mg-readout-left.mg-readout-middle {
-    transform: translateY(-50%);
-  }
-
-  /* Below the wind direction arrows. */
-  .mg-data-row[data-row="wind"] .mg-scale:not(.mg-scale-bottom) {
-    margin-top: 18px;
-  }
-
-  /* The hour, its light and its fog get their own two lines, so text that wraps isn't cut off
-     and doesn't reflow the page as the hour changes (#164). */
-  .mg-scrub-time {
-    flex-basis: 100%;
-    min-height: 2lh;
-    white-space: normal;
-    margin-left: 0;
-    text-align: left;
-  }
-}
-
 .app-title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
 }
 
 /* The rule set bar (features/rules/RuleSetBar.tsx): which rule set the answer and chart follow. */
@@ -805,8 +936,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-3);
+  gap: var(--space-2) var(--space-4);
 }
 
 .rule-set-bar .segmented {
@@ -817,7 +947,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-2);
+  gap: 0 var(--space-4);
 }
 
 .rule-set-actions select {
@@ -826,29 +956,53 @@
 
 /* The summary (features/summary/Summary.tsx): the answer and how sure. */
 .summary {
-  margin: var(--space-4) 0 var(--space-5);
+  margin: var(--space-4) calc(-1 * var(--gutter)) 0;
+  padding: var(--space-3) var(--gutter);
+  background: var(--block);
+  color: var(--block-ink);
+}
+
+.summary :focus-visible {
+  outline-color: var(--block-ink);
+}
+
+.summary button.primary {
+  border-color: var(--block-ink);
+  background: var(--block-ink);
+  color: var(--block);
 }
 
 .summary-context {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--ink-2);
+  color: var(--block-ink-2);
 }
 
 .summary h1 {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-3xl);
 }
 
-/* NWS alerts by name, linking to their details. A whole box to tap, neutral in color: it
-   reports what NWS issued and isn't a status. */
+.summary-lead {
+  display: block;
+  font-size: var(--text-xl);
+}
+
+.summary-time {
+  display: block;
+  font-size: var(--text-answer);
+  line-height: 1;
+}
+
+/* NWS alerts by name, linking to their details. The whole line is the target. It looks the same
+   whatever the alert or the status is: it reports what NWS issued. */
 .summary-alerts {
   display: flex;
   align-items: center;
   min-height: 44px;
-  margin: var(--space-3) 0 0;
-  padding: var(--space-2) var(--space-3);
-  font-weight: 600;
+  margin-top: var(--space-1);
+  color: var(--block-ink);
+  font-size: var(--text-sm);
+  text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
 
@@ -857,27 +1011,30 @@
 }
 
 .summary-detail {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-lg);
-  color: var(--ink-2);
+  margin: var(--space-2) 0 0;
+  color: var(--block-ink-2);
+}
+
+.summary-caveat {
+  margin: var(--space-2) 0 0;
+  color: var(--block-ink-2);
+  font-size: var(--text-sm);
+}
+
+.summary-alerts + .summary-caveat {
+  margin-top: 0;
 }
 
 .summary-others {
   margin: var(--space-3) 0 0;
   padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--hair);
+  border-top: 1px solid var(--block-ink-2);
   list-style: none;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .summary-others li + li {
   margin-top: var(--space-1);
-}
-
-@media (max-width: 820px) {
-  .summary h1 {
-    font-size: var(--text-2xl);
-  }
 }
 
 /* The rule set editor (features/rules/RuleSetEditor.tsx). Each limit reads as a sentence:
@@ -906,7 +1063,6 @@
   margin: 0;
   padding: var(--space-4);
   border: 1px solid var(--hair);
-  border-radius: var(--radius-md);
 }
 
 .rule-editor-group > legend {
@@ -981,7 +1137,7 @@
 
 .limit-remove {
   grid-area: remove;
-  min-height: 32px; /* a link-sized target is too small to tap */
+  min-height: var(--control-height); /* a link-sized target is too small to tap */
   padding: 0 var(--space-1);
 }
 
@@ -1002,7 +1158,7 @@
 }
 
 button.danger {
-  color: var(--outside-ink);
+  color: var(--problem);
 }
 
 @media (min-width: 600px) {
@@ -1014,6 +1170,8 @@ button.danger {
 
 /* Club wording examples in the rule set editor (features/rules/LimitExamples.tsx). */
 .limit-examples summary {
+  min-height: var(--control-height);
+  line-height: var(--control-height);
   cursor: pointer;
   color: var(--accent);
 }
@@ -1043,31 +1201,4 @@ button.danger {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-/* A flow forecast set aside for disagreeing with the gauge (#144): a doubted value (decision
-   0020). Dashed and faded, so it isn't told apart by color alone. */
-.mg-line-set-aside {
-  stroke: var(--water);
-  stroke-dasharray: 2.5 2.5;
-  opacity: 0.55;
-}
-
-/* Probably within (decision 0020): a lighter within. */
-.mg-status-probablyWithin {
-  background: color-mix(in srgb, var(--within) 40%, var(--paper));
-}
-
-.mg-window-edge-probable {
-  border-left-style: dashed;
-}
-
-.summary-caveat {
-  margin: var(--space-1) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.summary-alerts + .summary-caveat {
-  margin-top: var(--space-2);
 }

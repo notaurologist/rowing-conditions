@@ -29,7 +29,7 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0021 | USGS readings with an unreliable qualifier count as unknown | Accepted | Kept |
 | 0022 | Estimated readings count as unknown | Accepted | Kept; winter not checked |
 | 0023 | Current weather from the nearest station within 30 km and 2 hours | Accepted | Kept; thresholds unchanged |
-| 0024 | The rowing meteogram and design tokens | Accepted | Kept; trimmed by 0035 |
+| 0024 | The rowing meteogram and design tokens | Accepted; look replaced by 0039 | Kept; trimmed by 0035 |
 | 0025 | A measurement replaces the forecast for the current hour | Accepted | Kept; led to 0027 |
 | 0026 | No feedback channel and no formal testers | Accepted | Kept |
 | 0027 | Hold a reading for 3 hours, and set aside a forecast more than 25% off the gauge | Accepted | Kept; 0020 made set-aside hours "probably within" |
@@ -44,3 +44,4 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0036 | A flow forecast above 75% of a maximum limit is only probably within | Accepted | Built; no live case yet |
 | 0037 | Check a new forecast by its first step, and doubt one the gauge can't confirm | Accepted | Built; no live case yet |
 | 0038 | Name active NWS alerts under the headline | Accepted | Built; checked against live alerts |
+| 0039 | Solid color bands, a second font, and slate blue in dark mode | Accepted | Built |

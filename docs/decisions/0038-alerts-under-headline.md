@@ -27,3 +27,4 @@ Defaults chosen while building, which Jason can change:
 
 ## Outcome
 - 2026-12-24: Built in #171. Checked with that day's live Montague alerts.
+- 2026-12-24: The box became an underlined line in the headline's block, still neutral in color. When the answer is only probable, its reason now comes first, as in the mockup Jason approved (#184, 0039).

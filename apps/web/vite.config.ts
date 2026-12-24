@@ -18,8 +18,9 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#fcfbf8',
-        theme_color: '#2563a8',
+        // --paper and --block in tokens.css.
+        background_color: '#f7f8fb',
+        theme_color: '#304b73',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

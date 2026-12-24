@@ -180,7 +180,7 @@ For many crews, light is a factor to weigh, not a cutoff. Crews often push off b
 
 So the app treats light as context by default:
 
-- Every hour is labeled with its light level: daylight, twilight (civil twilight, between civil dawn and sunrise or between sunset and civil dusk), or dark. The chart shades each level differently, and the label is shown in words, not shading alone. These are descriptions, never instructions: the app says "before sunrise (twilight)," not "lights required."
+- Every hour is labeled with its light level: daylight, twilight (civil twilight, between civil dawn and sunrise or between sunset and civil dusk), or dark. The chart shades night, and the selected hour's label gives its light in words, twilight included, not shading alone. These are descriptions, never instructions: the app says "before sunrise (twilight)," not "lights required."
 - Light level does not change whether an hour is within a rule set's limits.
 - A rule set's daylight window is optional and meant only for clubs with a hard rule. If one is set, hours entirely outside it are outside that rule set's limits, with darkness given as the reason, and windows that start or end partway through an hour are cut at the exact boundary. The editor describes it that way ("only if your club forbids rowing outside these hours").
 - When the app needs a default span of "hours you might row" (choosing which metric to chart, listing periods within limits), it uses civil dawn to civil dusk, or the rule set's window if it has one. This keeps cold, calm overnight hours from deciding the default chart while still including pre-sunrise outings in twilight.

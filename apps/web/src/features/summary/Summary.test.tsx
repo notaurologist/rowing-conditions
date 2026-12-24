@@ -68,7 +68,10 @@ describe('Summary', () => {
     );
     expect(html).toContain('North River at Shattuckville, MA');
     expect(html).not.toContain('Weather only');
-    expect(html).toMatch(/<h1[^>]*>Within limits now, until \d+:\d+\u00a0PM<\/h1>/); // stays on one line
+    // The time never splits from its AM or PM.
+    expect(html.replace(/<(?!\/?h1)[^>]+>/g, '')).toMatch(
+      /<h1[^>]*>Within limits now, until \d+:\d+\u00a0PM<\/h1>/,
+    );
   });
 
   describe('the alerts line (#171)', () => {
