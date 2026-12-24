@@ -170,6 +170,11 @@ export async function getConditions(
     };
   }
 
+  // Kept as a result, not only its data, so the alerts carry their own status (#161).
+  const alertsPending = cache.get(`nws:alerts:${point}`, cacheTtlMs.nwsAlerts, z.array(Alert), () =>
+    nws.getAlerts(lat, lon),
+  );
+
   const [weatherPoint, weather, current, alerts, display, ...named] = await Promise.all([
     track(
       'nws',
@@ -189,12 +194,7 @@ export async function getConditions(
         nws.getCurrent(lat, lon),
       ),
     ),
-    track(
-      'nws',
-      cache.get(`nws:alerts:${point}`, cacheTtlMs.nwsAlerts, z.array(Alert), () =>
-        nws.getAlerts(lat, lon),
-      ),
-    ),
+    track('nws', alertsPending),
     input.gaugeRef ? river(input.gaugeRef, true) : Promise.resolve(undefined),
     ...(input.flowGaugeRefs ?? []).map((ref) => river(ref)),
   ]);
@@ -276,6 +276,8 @@ export async function getConditions(
     ),
   ];
 
+  const alertsResult = await alertsPending;
+
   return {
     location: {
       lat,
@@ -302,6 +304,10 @@ export async function getConditions(
     flowSeries,
     daylight: solarDates(times, lon).map((date) => daylightTimes(date, lat, lon)),
     alerts: alerts ?? [],
+    alertsStatus: {
+      status: alertsResult.status,
+      ...(alertsResult.status === 'error' ? {} : { fetchedAt: alertsResult.fetchedAt }),
+    },
     sources: summarize(results),
   };
 }

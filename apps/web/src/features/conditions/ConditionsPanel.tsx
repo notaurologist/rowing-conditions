@@ -2,6 +2,8 @@ import { type DisplaySystem, maxAgeHours } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
 import { formatAge, formatTime } from '../../lib/format.ts';
 import {
+  alertsNote,
+  alertTimes,
   type ConditionRow,
   conditionRows,
   sourceNotices,
@@ -125,20 +127,22 @@ function Daylight({ conditions, now }: { conditions: Conditions; now: string }) 
 }
 
 function Alerts({ conditions, now }: { conditions: Conditions; now: string }) {
-  const nws = conditions.sources.find((s) => s.id === 'nws');
-  if (nws?.status === 'error') return <p>Weather alerts couldn't be loaded.</p>;
-  if (conditions.alerts.length === 0) return <p>No active weather alerts.</p>;
+  const note = alertsNote(conditions, now);
+  if (conditions.alerts.length === 0) return <p>{note}</p>;
   const zone = conditions.location.timezone;
   return (
-    <ul className="alerts">
-      {conditions.alerts.map((alert) => (
-        <li key={alert.id} className="notice">
-          <strong>{alert.event}</strong> <span className="tag">Severity: {alert.severity}</span>
-          {alert.headline && <p>{alert.headline}</p>}
-          {alert.ends && <p className="reading-meta">Until {formatTime(alert.ends, now, zone)}</p>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className={conditions.alertsStatus.status === 'ok' ? 'reading-meta' : undefined}>{note}</p>
+      <ul className="alerts">
+        {conditions.alerts.map((alert) => (
+          <li key={alert.id} className="notice">
+            <strong>{alert.event}</strong> <span className="tag">Severity: {alert.severity}</span>
+            {alert.headline && <p>{alert.headline}</p>}
+            <p className="reading-meta">{alertTimes(alert, now, zone)}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

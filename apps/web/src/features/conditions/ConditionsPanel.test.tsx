@@ -1,3 +1,4 @@
+import { ConditionsResponse } from '@rowing/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import recorded from '../../../test/fixtures/conditions-northfield.json' with { type: 'json' };
@@ -67,6 +68,7 @@ describe('ConditionsPanel', () => {
     const conditions = base();
     conditions.current = conditions.current.filter((r) => r.source !== 'nws');
     conditions.alerts = [];
+    conditions.alertsStatus = { status: 'error' };
     conditions.sources = conditions.sources.map((s) =>
       s.id === 'nws' ? { id: 'nws', status: 'error', message: 'nws timed out' } : s,
     );
@@ -77,7 +79,8 @@ describe('ConditionsPanel', () => {
       "Couldn't reach the National Weather Service. Its values are missing below. (nws timed out)",
     );
     expect(t).toContain("Couldn't load from the National Weather Service");
-    expect(t).toContain("Weather alerts couldn't be loaded.");
+    expect(t).toContain("Weather alerts couldn't be loaded, so any in effect aren't shown.");
+    expect(t).not.toContain('No active weather alerts');
   });
 
   it('shows sunrise and sunset for the local date', () => {
@@ -104,6 +107,72 @@ describe('ConditionsPanel', () => {
   });
 
   it('says there are no alerts when NWS answered with none', () => {
-    expect(text(render())).toContain('No active weather alerts.');
+    expect(text(render())).toContain('No active weather alerts (checked 5 min ago).');
+  });
+
+  describe('alert times and failures (#161)', () => {
+    const warning: Conditions['alerts'][number] = {
+      id: 'a1',
+      event: 'Flood Warning',
+      headline: null,
+      severity: 'Severe',
+      onset: '2026-10-26T19:34:00.000Z',
+      ends: null,
+    };
+    const withAlerts = (
+      alerts: Conditions['alerts'],
+      alertsStatus: Conditions['alertsStatus'] = { status: 'ok', fetchedAt: NOW },
+    ) => ({ ...base(), alerts, alertsStatus });
+
+    it('shows a start in the future, and says when no end was given', () => {
+      const t = text(render(withAlerts([warning])));
+      expect(t).toContain('Starts Oct 26, 3:34 PM. No end time given.');
+      expect(t).not.toContain('Until');
+    });
+
+    it('shows both times for an alert that starts and ends in the future', () => {
+      const t = text(render(withAlerts([{ ...warning, ends: '2026-10-27T10:00:00.000Z' }])));
+      expect(t).toContain('Starts Oct 26, 3:34 PM, until Oct 27, 6:00 AM');
+    });
+
+    it('leaves out a start that has passed, or that NWS did not give', () => {
+      for (const onset of ['2026-10-26T01:00:00.000Z', null]) {
+        const t = text(render(withAlerts([{ ...warning, onset }])));
+        expect(t).toContain('No end time given.');
+        expect(t).not.toContain('Starts');
+      }
+    });
+
+    it('shows the alerts received when another NWS call failed', () => {
+      const conditions = withAlerts([warning]);
+      conditions.sources = [{ id: 'nws', status: 'error', message: 'nws timed out' }];
+      const t = text(render(conditions));
+      expect(t).toContain('Flood Warning');
+      expect(t).not.toContain("Weather alerts couldn't be loaded");
+    });
+
+    const twoHoursAgo = { status: 'stale', fetchedAt: '2026-10-26T00:20:00.000Z' } as const;
+
+    it('shows a cached list with its age when the alerts request failed', () => {
+      const t = text(render(withAlerts([warning], twoHoursAgo)));
+      expect(t).toContain("Couldn't check for new weather alerts. These were received 2 h ago.");
+      expect(t).toContain('Flood Warning');
+    });
+
+    it('never reads a failed request with a cached empty list as no alerts', () => {
+      const t = text(render(withAlerts([], twoHoursAgo)));
+      expect(t).toContain(
+        "Couldn't check for new weather alerts. The last check, 2 h ago, found none.",
+      );
+      expect(t).not.toContain('No active weather alerts');
+    });
+
+    it('loads a copy kept from before alerts had a status, without claiming there were none', () => {
+      const { alertsStatus: _, ...old } = base();
+      const t = text(render(ConditionsResponse.parse(old) as Conditions));
+      expect(t).not.toContain('No active weather alerts');
+      const kept = ConditionsResponse.parse({ ...old, alerts: [warning] }) as Conditions;
+      expect(text(render(kept))).toContain('Flood Warning');
+    });
   });
 });

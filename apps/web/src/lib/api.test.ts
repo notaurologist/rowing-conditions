@@ -28,6 +28,7 @@ const conditions = {
   flowSeries: [],
   daylight: [],
   alerts: [],
+  alertsStatus: { status: 'ok' as const },
   sources: [],
 };
 
