@@ -1,5 +1,5 @@
 const EARTH_RADIUS_KM = 6371.0088; // mean radius
-const KM_PER_DEGREE_LAT = (2 * Math.PI * EARTH_RADIUS_KM) / 360; // about 111.19
+export const KM_PER_DEGREE_LAT = (2 * Math.PI * EARTH_RADIUS_KM) / 360; // about 111.19
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 

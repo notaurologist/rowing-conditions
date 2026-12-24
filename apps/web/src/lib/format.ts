@@ -84,6 +84,21 @@ export function compassPoint(degrees: number): string {
   return COMPASS_POINTS[index] ?? 'N';
 }
 
+const EIGHT_POINTS = [
+  'north',
+  'northeast',
+  'east',
+  'southeast',
+  'south',
+  'southwest',
+  'west',
+  'northwest',
+];
+
+/** Which way something points, in words: "northeast". */
+export const compassWord = (degrees: number) =>
+  EIGHT_POINTS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8] ?? 'north';
+
 /** "just now", "25 min ago", "3 h 5 min ago", "2 days ago"; "in 2 h" for a future time. */
 export function formatAge(time: string, now: string): string {
   const minutes = Math.round((Date.parse(now) - Date.parse(time)) / 60_000);

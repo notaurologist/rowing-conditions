@@ -369,6 +369,7 @@ describe('cacheTtlMs', () => {
       nwsPoint: 30 * 24 * 60 * MINUTE,
       gaugeMetadata: 7 * 24 * 60 * MINUTE,
       placeSearch: 30 * 24 * 60 * MINUTE,
+      riverShape: 180 * 24 * 60 * MINUTE,
     });
   });
 });

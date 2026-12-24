@@ -33,6 +33,12 @@ export async function fetchPlaces(client: ApiClient, query: string) {
   return body.places;
 }
 
+/** The river's shape around a location, or null where none is mapped. */
+export async function fetchRiver(client: ApiClient, at: Coordinates) {
+  const body = await parseResponse(client.river.$get({ query: coordinateQuery(at) }));
+  return body.river;
+}
+
 export async function fetchConditions(
   client: ApiClient,
   at: Coordinates & { gaugeRef?: GaugeRef; flowGaugeRefs?: readonly GaugeRef[] },

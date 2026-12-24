@@ -1,0 +1,1145 @@
+{
+  "url": "https://3dhp.nationalmap.gov/arcgis/rest/services/usgs_3dhp_all/FeatureServer/50/query?where=featuretype%3D5&geometry=-97.53422%2C35.42612%2C-97.46578%2C35.48188&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=id3dhp%2Cgnisidlabel%2Clevelpath%2Chydrosequence%2Cflowdirection%2Cwaterbodyid3dhp&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00002&f=json",
+  "recordedAt": "2026-12-24T19:00:27.560Z",
+  "status": 200,
+  "body": {
+    "objectIdFieldName": "OBJECTID",
+    "globalIdFieldName": "",
+    "geometryType": "esriGeometryPolyline",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "hasM": false,
+    "hasZ": false,
+    "fields": [
+      {
+        "name": "id3dhp",
+        "alias": "id3dhp",
+        "type": "esriFieldTypeString",
+        "length": 7
+      },
+      {
+        "name": "gnisidlabel",
+        "alias": "gnisidlabel",
+        "type": "esriFieldTypeString",
+        "length": 120
+      },
+      {
+        "name": "levelpath",
+        "alias": "levelpath",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "hydrosequence",
+        "alias": "hydrosequence",
+        "type": "esriFieldTypeDouble"
+      },
+      {
+        "name": "flowdirection",
+        "alias": "flowdirection",
+        "type": "esriFieldTypeSmallInteger"
+      },
+      {
+        "name": "waterbodyid3dhp",
+        "alias": "waterbodyid3dhp",
+        "type": "esriFieldTypeString",
+        "length": 7
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "id3dhp": "11IHF",
+          "gnisidlabel": null,
+          "levelpath": 19616052,
+          "hydrosequence": 19624419,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KYGYV"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.5243,
+                35.45137
+              ],
+              [
+                -97.52392,
+                35.4513
+              ],
+              [
+                -97.52366,
+                35.45112
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "1KUR4",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19582853,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.48237,
+                35.46064
+              ],
+              [
+                -97.48096,
+                35.46069
+              ],
+              [
+                -97.48072,
+                35.46077
+              ],
+              [
+                -97.48042,
+                35.46082
+              ],
+              [
+                -97.48009,
+                35.461
+              ],
+              [
+                -97.47955,
+                35.46115
+              ],
+              [
+                -97.47903,
+                35.46124
+              ],
+              [
+                -97.47802,
+                35.46135
+              ],
+              [
+                -97.47725,
+                35.46163
+              ],
+              [
+                -97.47688,
+                35.46173
+              ],
+              [
+                -97.4767,
+                35.46174
+              ],
+              [
+                -97.47633,
+                35.46162
+              ],
+              [
+                -97.47607,
+                35.46159
+              ],
+              [
+                -97.47495,
+                35.46199
+              ],
+              [
+                -97.47394,
+                35.4621
+              ],
+              [
+                -97.47328,
+                35.46206
+              ],
+              [
+                -97.47294,
+                35.46212
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "2471K",
+          "gnisidlabel": null,
+          "levelpath": 19591110,
+          "hydrosequence": 19591110,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.4874,
+                35.45862
+              ],
+              [
+                -97.4872,
+                35.45974
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "2919M",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19599575,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.50945,
+                35.45095
+              ],
+              [
+                -97.50935,
+                35.45133
+              ],
+              [
+                -97.50909,
+                35.45175
+              ],
+              [
+                -97.50898,
+                35.45201
+              ],
+              [
+                -97.50897,
+                35.45212
+              ],
+              [
+                -97.50905,
+                35.45224
+              ],
+              [
+                -97.50891,
+                35.45258
+              ],
+              [
+                -97.50879,
+                35.45269
+              ],
+              [
+                -97.50851,
+                35.45278
+              ],
+              [
+                -97.50846,
+                35.45284
+              ],
+              [
+                -97.50826,
+                35.45291
+              ],
+              [
+                -97.50813,
+                35.453
+              ],
+              [
+                -97.50802,
+                35.45319
+              ],
+              [
+                -97.50802,
+                35.4534
+              ],
+              [
+                -97.50779,
+                35.45372
+              ],
+              [
+                -97.50696,
+                35.45447
+              ],
+              [
+                -97.50599,
+                35.45554
+              ],
+              [
+                -97.50547,
+                35.45604
+              ],
+              [
+                -97.50487,
+                35.4564
+              ],
+              [
+                -97.50442,
+                35.45661
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "2DVMQ",
+          "gnisidlabel": "Lightning Creek",
+          "levelpath": 19603785,
+          "hydrosequence": 19624420,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGHJI"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.51215,
+                35.4237
+              ],
+              [
+                -97.51233,
+                35.42393
+              ],
+              [
+                -97.51273,
+                35.42426
+              ],
+              [
+                -97.51284,
+                35.42446
+              ],
+              [
+                -97.51287,
+                35.42471
+              ],
+              [
+                -97.51281,
+                35.4252
+              ],
+              [
+                -97.51286,
+                35.42562
+              ],
+              [
+                -97.51294,
+                35.42608
+              ],
+              [
+                -97.51315,
+                35.42665
+              ],
+              [
+                -97.51321,
+                35.42706
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "2SFBX",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19611911,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.53962,
+                35.45905
+              ],
+              [
+                -97.53927,
+                35.45896
+              ],
+              [
+                -97.53869,
+                35.45873
+              ],
+              [
+                -97.53792,
+                35.45834
+              ],
+              [
+                -97.53471,
+                35.45621
+              ],
+              [
+                -97.53335,
+                35.45501
+              ],
+              [
+                -97.52952,
+                35.45191
+              ],
+              [
+                -97.52802,
+                35.45098
+              ],
+              [
+                -97.52708,
+                35.45044
+              ],
+              [
+                -97.52601,
+                35.44993
+              ],
+              [
+                -97.5243,
+                35.44921
+              ],
+              [
+                -97.52316,
+                35.44883
+              ],
+              [
+                -97.52277,
+                35.4488
+              ],
+              [
+                -97.52242,
+                35.44866
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "4T0TD",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19595344,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.50442,
+                35.45661
+              ],
+              [
+                -97.50342,
+                35.45701
+              ],
+              [
+                -97.50134,
+                35.45748
+              ],
+              [
+                -97.50004,
+                35.45767
+              ],
+              [
+                -97.49668,
+                35.45827
+              ],
+              [
+                -97.49279,
+                35.45856
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "6AEHE",
+          "gnisidlabel": null,
+          "levelpath": 19624421,
+          "hydrosequence": 19624421,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGHJI"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.51331,
+                35.42706
+              ],
+              [
+                -97.51321,
+                35.42706
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "6AEN3",
+          "gnisidlabel": null,
+          "levelpath": 19599576,
+          "hydrosequence": 19599576,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.50465,
+                35.45898
+              ],
+              [
+                -97.50488,
+                35.45877
+              ],
+              [
+                -97.50521,
+                35.45824
+              ],
+              [
+                -97.50535,
+                35.45798
+              ],
+              [
+                -97.50536,
+                35.45776
+              ],
+              [
+                -97.50534,
+                35.45758
+              ],
+              [
+                -97.5048,
+                35.45705
+              ],
+              [
+                -97.50442,
+                35.45661
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7N0XF",
+          "gnisidlabel": null,
+          "levelpath": 19587005,
+          "hydrosequence": 19587005,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.48343,
+                35.46209
+              ],
+              [
+                -97.4826,
+                35.46128
+              ],
+              [
+                -97.48237,
+                35.46064
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7WR88",
+          "gnisidlabel": null,
+          "levelpath": 19611912,
+          "hydrosequence": 19611912,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.52347,
+                35.45106
+              ],
+              [
+                -97.52328,
+                35.4504
+              ],
+              [
+                -97.52274,
+                35.44962
+              ],
+              [
+                -97.52265,
+                35.44929
+              ],
+              [
+                -97.52234,
+                35.44875
+              ],
+              [
+                -97.52242,
+                35.44866
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "86GSF",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19603784,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.52184,
+                35.44828
+              ],
+              [
+                -97.5197,
+                35.44809
+              ],
+              [
+                -97.519,
+                35.44807
+              ],
+              [
+                -97.5161,
+                35.4481
+              ],
+              [
+                -97.51533,
+                35.44812
+              ],
+              [
+                -97.51449,
+                35.4482
+              ],
+              [
+                -97.51315,
+                35.44854
+              ],
+              [
+                -97.51269,
+                35.4487
+              ],
+              [
+                -97.51227,
+                35.44886
+              ],
+              [
+                -97.51151,
+                35.44926
+              ],
+              [
+                -97.51085,
+                35.44966
+              ],
+              [
+                -97.50945,
+                35.45095
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "8BBFS",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19587006,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.4872,
+                35.45974
+              ],
+              [
+                -97.48237,
+                35.46064
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9E8TL",
+          "gnisidlabel": null,
+          "levelpath": 19582854,
+          "hydrosequence": 19582854,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.47288,
+                35.46196
+              ],
+              [
+                -97.47294,
+                35.46212
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "ACACC",
+          "gnisidlabel": "Lightning Creek",
+          "levelpath": 19603785,
+          "hydrosequence": 19620231,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGHJI"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.51321,
+                35.42706
+              ],
+              [
+                -97.51318,
+                35.42746
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "AM1AO",
+          "gnisidlabel": null,
+          "levelpath": 19611912,
+          "hydrosequence": 19616051,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.52348,
+                35.45276
+              ],
+              [
+                -97.52349,
+                35.45125
+              ],
+              [
+                -97.52347,
+                35.45106
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BK2G0",
+          "gnisidlabel": "Twin Creek",
+          "levelpath": 19607850,
+          "hydrosequence": 19607850,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.52467,
+                35.44695
+              ],
+              [
+                -97.52461,
+                35.44715
+              ],
+              [
+                -97.52412,
+                35.44751
+              ],
+              [
+                -97.52297,
+                35.44803
+              ],
+              [
+                -97.52286,
+                35.44815
+              ],
+              [
+                -97.52266,
+                35.44813
+              ],
+              [
+                -97.52241,
+                35.44818
+              ],
+              [
+                -97.52206,
+                35.44816
+              ],
+              [
+                -97.52184,
+                35.44828
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BTRHT",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19607851,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.52242,
+                35.44866
+              ],
+              [
+                -97.52184,
+                35.44828
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "CMXVG",
+          "gnisidlabel": "Lightning Creek",
+          "levelpath": 19603785,
+          "hydrosequence": 19603785,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.50829,
+                35.44713
+              ],
+              [
+                -97.50821,
+                35.4475
+              ],
+              [
+                -97.50823,
+                35.44789
+              ],
+              [
+                -97.50817,
+                35.44831
+              ],
+              [
+                -97.50823,
+                35.44848
+              ],
+              [
+                -97.50859,
+                35.44884
+              ],
+              [
+                -97.50869,
+                35.449
+              ],
+              [
+                -97.5087,
+                35.4491
+              ],
+              [
+                -97.5086,
+                35.44998
+              ],
+              [
+                -97.50863,
+                35.45016
+              ],
+              [
+                -97.50878,
+                35.45037
+              ],
+              [
+                -97.50945,
+                35.45095
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "DBAKC",
+          "gnisidlabel": "Lightning Creek",
+          "levelpath": 19603785,
+          "hydrosequence": 19611913,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGHSX"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.51315,
+                35.42842
+              ],
+              [
+                -97.51317,
+                35.42964
+              ],
+              [
+                -97.51351,
+                35.43047
+              ],
+              [
+                -97.51355,
+                35.43068
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "ESSRX",
+          "gnisidlabel": null,
+          "levelpath": 19616052,
+          "hydrosequence": 19616052,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.5236,
+                35.45111
+              ],
+              [
+                -97.52347,
+                35.45106
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "F2JRF",
+          "gnisidlabel": null,
+          "levelpath": 19595345,
+          "hydrosequence": 19595345,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.49734,
+                35.46204
+              ],
+              [
+                -97.49676,
+                35.46155
+              ],
+              [
+                -97.4948,
+                35.46057
+              ],
+              [
+                -97.4946,
+                35.46042
+              ],
+              [
+                -97.4944,
+                35.46025
+              ],
+              [
+                -97.49417,
+                35.45994
+              ],
+              [
+                -97.49352,
+                35.45896
+              ],
+              [
+                -97.49322,
+                35.45875
+              ],
+              [
+                -97.49279,
+                35.45856
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "F2JSX",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19591111,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.49279,
+                35.45856
+              ],
+              [
+                -97.49121,
+                35.45897
+              ],
+              [
+                -97.48872,
+                35.45947
+              ],
+              [
+                -97.4872,
+                35.45974
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "G5I5Y",
+          "gnisidlabel": "North Canadian River",
+          "levelpath": 18050845,
+          "hydrosequence": 19578709,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "OGK1U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -97.47294,
+                35.46212
+              ],
+              [
+                -97.47228,
+                35.46228
+              ],
+              [
+                -97.4718,
+                35.46253
+              ],
+              [
+                -97.47087,
+                35.46276
+              ],
+              [
+                -97.47023,
+                35.46313
+              ],
+              [
+                -97.46932,
+                35.4636
+              ],
+              [
+                -97.46809,
+                35.46408
+              ],
+              [
+                -97.46787,
+                35.4642
+              ],
+              [
+                -97.46713,
+                35.46482
+              ],
+              [
+                -97.46649,
+                35.46513
+              ],
+              [
+                -97.46548,
+                35.46571
+              ],
+              [
+                -97.46502,
+                35.46592
+              ],
+              [
+                -97.4647,
+                35.46616
+              ],
+              [
+                -97.46445,
+                35.46642
+              ],
+              [
+                -97.4639,
+                35.46677
+              ],
+              [
+                -97.46346,
+                35.46692
+              ],
+              [
+                -97.46308,
+                35.46712
+              ],
+              [
+                -97.4627,
+                35.46717
+              ],
+              [
+                -97.46233,
+                35.46737
+              ],
+              [
+                -97.4618,
+                35.46755
+              ],
+              [
+                -97.46127,
+                35.46782
+              ],
+              [
+                -97.46071,
+                35.46792
+              ],
+              [
+                -97.46004,
+                35.46819
+              ]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

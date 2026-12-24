@@ -4,8 +4,8 @@ import type { z } from 'zod';
 
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
-// Data sources, plus services that aren't data sources, such as place search.
-export type ErrorSource = SourceId | 'nominatim';
+// Data sources, plus services that supply no conditions: place search and river shapes.
+export type ErrorSource = SourceId | 'nominatim' | '3dhp';
 
 export interface SourceError {
   source: ErrorSource;

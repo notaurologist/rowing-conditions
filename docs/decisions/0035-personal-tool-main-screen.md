@@ -20,3 +20,4 @@ After 0026, the app is a personal tool. The main screen had grown: a "Dawn to du
 - 2026-12-16: Two sentences in DOMAIN.md still described notes #148 removed; found by #156 and removed in #157, as Jason decided on #154.
 - 2026-12-24: One line added under the headline, naming active NWS alerts (#171, 0038).
 - 2026-12-24: The status strip was replaced by a bar for each day, with words, and hard rule 9 has no exception again (#185, 0040).
+- 2026-12-24: The river map with a boat replaced the wind map where the river's shape is available (#186, 0041).

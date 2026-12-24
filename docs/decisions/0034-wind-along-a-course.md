@@ -17,3 +17,4 @@ Wind matters differently depending on its angle to the boat: head, cross or tail
 ## Outcome
 - 2026-10-27: Built in #140, then courses as a series of points with loops (#142, #143).
 - 2026-10-28: Removed in #148 (decision 0035). #149 brought back a wind map with no course to set: "the part of the course tool removed in #148 that the owner used, without the course".
+- 2026-12-24: The river map (#186, 0041) says how the wind meets a boat at a spot on the river, again with no course to set.

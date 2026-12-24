@@ -1,7 +1,7 @@
 import type { DisplaySystem, GaugeRef, SavedLocation } from '@rowing/core';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { api, apiErrorMessage, fetchConditions } from '../../lib/api.ts';
+import { api, apiErrorMessage, fetchConditions, fetchRiver } from '../../lib/api.ts';
 import { formatAge, formatTime } from '../../lib/format.ts';
 import { notBefore, useNow } from '../../lib/useNow.ts';
 import { useAppStorage } from '../../lib/useStoredData.ts';
@@ -41,6 +41,16 @@ export function CurrentConditions({
         ...(location.gaugeRef ? { gaugeRef: location.gaugeRef as GaugeRef } : {}),
         ...(flowGauges.length ? { flowGaugeRefs: flowGauges } : {}),
       }),
+  });
+
+  // Asked for beside the conditions, never waited for: without it, the wind map takes its place.
+  // Online or not, because the browser keeps the answer for days (the API's Cache-Control).
+  const river = useQuery({
+    queryKey: ['river', location.lat, location.lon],
+    queryFn: () => fetchRiver(api, location),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    networkMode: 'always',
   });
 
   const now = notBefore(clock, query.dataUpdatedAt);
@@ -100,6 +110,7 @@ export function CurrentConditions({
         alongside={alongside}
         units={units}
         now={now}
+        river={river.isPending ? 'loading' : (river.data ?? null)}
       />
       <ConditionsPanel
         conditions={conditions}

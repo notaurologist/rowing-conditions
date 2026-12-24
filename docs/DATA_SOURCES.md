@@ -197,6 +197,31 @@ Chosen by the owner for location search in #25. Checked against the live API on 
 
 ---
 
+## USGS 3D Hydrography Program (river shapes)
+
+For the river map (#186, decision 0041). Checked against the live service on December 24, 2026.
+
+- **What it is:** the replacement for the National Hydrography Dataset, which USGS retired on October 1, 2023. NHD is still online but no longer maintained. Most of 3DHP is still the NHD's lines and outlines; about 1% of flowlines came from newer elevation surveys when checked.
+- **Service:** an ArcGIS feature service, `https://3dhp.nationalmap.gov/arcgis/rest/services/usgs_3dhp_all/FeatureServer`. Free, no key. The USGS pages read gave no rate limit, license or required credit wording. The app credits "Map: USGS".
+- **Layers:** 50 is flowlines (lines along streams, and through wider water) and 60 is waterbodies (outlines of rivers, canals, lakes and the sea, with islands as holes).
+- **Request:** both layers at once, `/{layer}/query` with a box 3.1 km each way around the location, `outSR=4326`, `geometryPrecision=5` and `maxAllowableOffset=0.00002` (about 2 m). Flowlines are limited to `featuretype=5`, the ones through mapped water.
+- **Fields that matter:**
+  - `levelpath`: the same for all of one river's lines. `hydrosequence`: falls going downstream, so it orders them.
+  - `flowdirection`: 1 means the line is drawn downstream. Lines with another value, or without an order, are not used.
+  - `gnisidlabel`: the official name, or null. On a lake, the outline has the lake's name and the line has the stream's.
+  - `featuretype` on waterbodies: 1 river, 2 canal, 3 lake, 4 ocean or Great Lake.
+- **Speed and size:** usually 0.4 to 1 second for both, up to about 1.8. Outlines come whole, not cut to the box, so an answer is often over 100 KB and was 1.3 MB beside the sea in Miami. The app cuts the shape to the map, which leaves 5 to 30 KB, and stores only that.
+- **Quirks and limits:**
+  - A failed query answers HTTP 200 with an `error` object.
+  - `maxRecordCount` is 2,500. `exceededTransferLimit` marks an answer that was cut short; none of the places checked came near it.
+  - Dams are not marked, so a line can continue past one.
+  - Many newly surveyed areas have no `levelpath` yet, and some harbors and dry rivers have no line through water. Those keep the wind map.
+  - Outlines show the river when it was mapped, not today's water level.
+- **Checked places** (boat on water along its whole range, sampled every 2 m): the Schuylkill, Charles, Hudson (tidal), Potomac (tidal, with an island), Tennessee (island), Willamette (island), Oklahoma, Connecticut, Allegheny, Snake, Miami (tidal) and Holston rivers, and Lake Quinsigamond, Carnegie Lake, Lake Union and Melton Hill Lake (dammed). No usable shape: Saratoga Lake (too wide), and the points tried in Norfolk, San Diego, San Francisco, Boston Harbor and Denver.
+- **Not used:** the Network-Linked Data Index (NLDI), which works from an older network and needs a gauge or an extra lookup, and NHDPlus HR, last refreshed in October 2022.
+
+---
+
 ## Sunrise and sunset
 
 Computed locally with the `suncalc` library. No external API.
