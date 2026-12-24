@@ -4,6 +4,7 @@ import { type FormEvent, lazy, Suspense, useState } from 'react';
 import { ErrorBoundary } from '../../components/ErrorBoundary.tsx';
 import { MapLoadProblem } from '../../components/MapLoadProblem.tsx';
 import { api, apiErrorMessage, type Coordinates, fetchNearbyGauges } from '../../lib/api.ts';
+import { useHoldUpdate } from '../../lib/appUpdate.ts';
 import { loadOnDemand, useUnsavedEntry } from '../../lib/loadOnDemand.ts';
 import { useAppStorage, useStoredData } from '../../lib/useStoredData.ts';
 import { GaugeChoice, type NearbyState } from './GaugeChoice.tsx';
@@ -31,6 +32,7 @@ export function LocationSetup({ onSaved, onCancel }: Props) {
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useUnsavedEntry(point !== null || name !== '' || locating);
+  useHoldUpdate();
 
   const nearbyQuery = useQuery({
     queryKey: ['gauges', 'nearby', point?.lat, point?.lon],
