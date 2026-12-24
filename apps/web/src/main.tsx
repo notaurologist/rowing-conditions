@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { watchForNewVersion } from './lib/appUpdate.ts';
 import { createStorage } from './lib/storage.ts';
 import { StorageContext } from './lib/useStoredData.ts';
 import './styles/tokens.css';
@@ -29,6 +30,15 @@ const storage = createStorage({
   setItem: (key, value) => window.localStorage.setItem(key, value),
   removeItem: (key) => window.localStorage.removeItem(key),
 });
+
+// Missing in browsers and private windows that don't allow service workers.
+if ('serviceWorker' in navigator) {
+  watchForNewVersion({
+    worker: navigator.serviceWorker,
+    page: document,
+    reload: () => window.location.reload(),
+  });
+}
 
 createRoot(root).render(
   <StrictMode>
