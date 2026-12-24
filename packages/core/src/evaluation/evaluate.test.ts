@@ -86,6 +86,16 @@ describe('evaluateHour status', () => {
   it('is within when every applicable limit is present, usable, and passing', () => {
     const r = hour(point(MIDDAY, calm), ruleSet([maxWind15, minWater10C]));
     expect(r).toMatchObject({ time: MIDDAY, status: 'within', failures: [], unknowns: [] });
+    expect(r.passes).toEqual([
+      {
+        thresholdId: maxWind15.id,
+        metric: 'windSpeed',
+        value: 8,
+        limit: 15,
+        unit: 'mph',
+      },
+      { thresholdId: minWater10C.id, metric: 'waterTemp', value: 12, limit: 10, unit: 'degC' },
+    ]);
   });
 
   it('is outside when any limit fails, and reports the rounded value and limit', () => {

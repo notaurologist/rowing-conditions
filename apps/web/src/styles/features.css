@@ -742,6 +742,7 @@
   .mg-readout {
     left: auto !important;
     right: 0;
+    white-space: normal; /* a readout longer than the plot wraps instead of running off it */
   }
 
   .mg-readout-left {

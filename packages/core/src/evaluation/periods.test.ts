@@ -37,7 +37,7 @@ const ruleSet: RuleSet = {
 const ctx = { ruleSet, lat, lon };
 
 function hour(time: string, status: EvaluationStatus, extra: Partial<HourResult> = {}): HourResult {
-  return { time, status, light: 'daylight', failures: [], unknowns: [], ...extra };
+  return { time, status, light: 'daylight', failures: [], passes: [], unknowns: [], ...extra };
 }
 
 const flowFailure = (value: number): Failure => ({

@@ -183,6 +183,7 @@ interface HourResult {
   status: EvaluationStatus;
   light: LightLevel;           // context only; never affects status
   failures: Failure[];
+  passes: { thresholdId: string; metric: Metric; value: number; limit: number; unit: Unit }[]; // limits met, for margins (#163)
   unknowns: { thresholdId: string; metric: Metric; reason: UnknownReason }[];
 }
 
@@ -265,7 +266,7 @@ Each hour's `light` is the level at the middle of the hour (`time + 30 min`): `d
 
 A flow value withheld as `forecastDisagrees` that carries the set-aside forecast (`provenance.setAside`) is still compared, as a value the app doubts, if that forecast is within its maximum age (decision 0020). Its threshold is listed in `doubtful`, and a failure on it is marked `doubtful: true`.
 
-Then: any failure makes the hour `outside`, including one on a doubted value. Otherwise any unknown makes it `unknown`. Otherwise any doubted value makes it `probablyWithin`. Only an hour with every applicable threshold present, usable, trusted and passing is `within`. An outside result does not hide unknowns; both lists are returned so the UI can explain both.
+Then: any failure makes the hour `outside`, including one on a doubted value. Otherwise any unknown makes it `unknown`. Otherwise any doubted value makes it `probablyWithin`. Only an hour with every applicable threshold present, usable, trusted and passing is `within`. An outside result does not hide unknowns; both lists are returned so the UI can explain both. The limits met are returned too, in `passes`, with the same rounded value, limit and unit as a failure, so `limitMargin` can give the margin from the comparison that set the status.
 
 For `combinedTempF`, the hour is unknown if either component is unknown. The unknown entry names the component's metric (for example `waterTemp`) and its reason, so the UI can say which reading is the problem. If both are unusable, it names air temperature.
 
@@ -592,12 +593,12 @@ No secrets in code or fixtures.
     - wind (a band from sustained to gusts, with arrows every 3 hours), air temperature, water temperature (left out at a gauge without it, unless a water or combined temperature limit needs a row saying it isn't measured), gauge height and combined temperature when a limit uses them, and rain chance (bars, 0–100%)
     - each applicable limit, in the row's display unit
     - a scale per row rounded to steps of 1, 2 or 5, so its top and bottom labels read as 25,000, not 22,177
-    - the latest measurement at the current time; one further outside the forecast than half its span or a quarter of its size is marked off-scale and drawn at the edge, so a forecast that missed doesn't flatten the row
-    - a readout per hour with the margin to the limit ("3,090 cfs · 10 under"). When the current hour holds a measurement and the next a forecast, that point is marked `measured`: its readout says so and the lines start at the forecast, so the measured dot isn't joined to a forecast that may disagree with it (#82).
+    - the latest measurement at the current time; one further outside the forecast than half its span or a quarter of its size is marked off-scale and drawn at the edge, so a forecast that missed doesn't flatten the row. Weather counts as measured only when `currentBasis` is `station`; otherwise the current weather is the forecast's and has no dot (#163)
+    - a readout per hour with the margin to the limit ("3,090 cfs · 10 under"), from `limitMargin` in core, so it can't contradict the hour's status (#163). It is for the limit failed by the most, or the closest one when none fails, counting only limits for the chosen boat class. When the row has several limits, it names the one it's for ("4 over wind limit", or "200 below limit 1,000" when two are on the same metric). The gap is in the unit the limit was entered in, named when that isn't the row's ("0.3 kcfs over"). A value exactly at the limit reads "at limit", or "at limit, outside" when the limit excludes it. A value evaluation didn't compare (stale or flagged) has no margin. When the current hour holds a measurement and the next a forecast, that point is marked `measured`: its readout says so and the lines start at the forecast, so the measured dot isn't joined to a forecast that may disagree with it (#82).
     - status spans from the evaluation's periods (dawn to dusk, cut to the minute, so they match the windows), windows (their edges only, no labels), twilight and night from the exact daylight times, and day and hour labels in the location's time zone
     - each hour's light in words ("Daylight", "Twilight, then night"), so light isn't shown by shading alone
   - `Meteogram` draws from the model with visx `scaleLinear`, `LinePath` and `Area`, positioning by percentage so it fits any width without measuring. The space between each series and its limit is filled (Playfair's balance chart): room in `--room`, past the limit in `--over-fill`.
-  - Row labels sit in a left column on wide screens and above their rows below 600 px (a container query). There, the hour chip is hidden. Scale labels move inside the plot's left corners, readouts sit against the plot's edge away from the selected hour so they never run off it, and the readout's hour and light get their own line so the page doesn't reflow as it changes.
+  - Row labels sit in a left column on wide screens and above their rows below 600 px (a container query). There, the hour chip is hidden. Scale labels move inside the plot's left corners, readouts sit against the plot's edge away from the selected hour, and wrap if longer than the plot, so they never run off it, and the readout's hour and light get their own line so the page doesn't reflow as it changes.
   - **Readout:** a pointer layer and a range input (for keyboard and touch) choose the hour, shown with its light. It starts at the next window.
   - Each row's readout sits above the selected point, or below it near the row's top. If that would cover a limit's label, it moves to the other side when that side covers none and stays clear of the wind arrows and, on the left, the scale numbers (`readoutPlacement.ts`, #123).
   - **Rule sets:** one status strip per attached rule set, in the location's order, each evaluated for its chosen boat class. Only the selected rule set's limits, fills and windows are drawn in the rows, and its strip says "drawn below". Each strip has no words on screen; its `aria-label` lists the spans in words for screen readers.

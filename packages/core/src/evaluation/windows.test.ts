@@ -17,6 +17,7 @@ function hours(start: string, statuses: EvaluationStatus[]): HourResult[] {
     status,
     light: 'daylight',
     failures: status === 'outside' ? [{ kind: 'daylight' }] : [],
+    passes: [],
     unknowns: [],
   }));
 }

@@ -21,16 +21,18 @@ export type UnknownReason = z.infer<typeof UnknownReason>;
 export const LightLevel = z.enum(['daylight', 'twilight', 'dark']);
 export type LightLevel = z.infer<typeof LightLevel>;
 
+// A value compared with a limit, both as evaluation compared them.
+const Comparison = z.object({
+  thresholdId: Id,
+  metric: Metric,
+  value: z.number(), // rounded, in unit
+  limit: z.number(), // rounded, in unit
+  unit: Unit, // the unit the limit was entered in
+  doubtful: z.literal(true).optional(), // the value is one the app doubts (decision 0020)
+});
+
 export const Failure = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('limit'),
-    thresholdId: Id,
-    metric: Metric,
-    value: z.number(), // rounded, in unit
-    limit: z.number(), // rounded, in unit
-    unit: Unit,
-    doubtful: z.literal(true).optional(), // the value is one the app doubts (decision 0020)
-  }),
+  Comparison.extend({ kind: z.literal('limit') }),
   z.object({ kind: z.literal('daylight') }), // hour entirely outside the daylight window
 ]);
 export type Failure = z.infer<typeof Failure>;
@@ -40,6 +42,7 @@ export const HourResult = z.object({
   status: EvaluationStatus,
   light: LightLevel,
   failures: z.array(Failure),
+  passes: z.array(Comparison), // limits met, so a margin comes from the same comparison (#163)
   unknowns: z.array(z.object({ thresholdId: Id, metric: Metric, reason: UnknownReason })),
   // Limits met or failed on a value the app doubts, and why (decision 0020).
   doubtful: z

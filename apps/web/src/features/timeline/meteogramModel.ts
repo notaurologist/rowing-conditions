@@ -7,6 +7,8 @@ import {
   type EvaluationStatus,
   type ForecastPoint,
   hourLightLevel,
+  type LimitMargin,
+  limitMargin,
   type Metric,
   type SavedLocation,
   type Threshold,
@@ -165,12 +167,27 @@ function niceDomain(lo: number, hi: number): [number, number] {
   return [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
 }
 
-function marginWords(value: number, limit: MeteogramLimit, unit: Unit): string {
-  const gap = Math.abs(value - limit.value);
-  const text = fmt(gap, unit);
-  if (limit.comparison === 'max') return value <= limit.value ? `${text} under` : `${text} over`;
-  return value >= limit.value ? `${text} above` : `${text} below`;
+// "4 over", or "4 over wind limit" when the row has several limits, with the limit's number when
+// two are on the same metric ("200 below limit 1,000"). The numbers are in the unit the limit was
+// entered in, which is named when it isn't the row's.
+function marginWords(margin: LimitMargin, unit: Unit, limits: readonly MeteogramLimit[]): string {
+  const { metric, comparison, passes, gap, limit } = margin;
+  const entered = margin.unit === unit ? '' : ` ${unitSymbol(margin.unit)}`;
+  const kind = LIMIT_KINDS[metric] ?? 'limit';
+  const numbered = limits.filter((l) => l.metric === metric).length > 1;
+  const name = numbered ? `${kind} ${fmt(limit, margin.unit)}${entered}` : kind;
+  const several = limits.length > 1;
+  // Exactly at the limit is within or outside depending on how it's worded ("at most", "below").
+  if (gap === 0) return `at ${several ? name : 'limit'}${passes ? '' : ', outside'}`;
+  const [met, past] = comparison === 'max' ? ['under', 'over'] : ['above', 'below'];
+  const amount = `${fmt(gap, margin.unit)}${numbered ? '' : entered} ${passes ? met : past}`;
+  return several ? `${amount} ${name}` : amount;
 }
+
+const LIMIT_KINDS: Partial<Record<Metric, string>> = {
+  windSpeed: 'wind limit',
+  windGust: 'gust limit',
+};
 
 // Twilight and night spans from the exact civil dawn, sunrise, sunset and civil dusk, so a
 // half-hour twilight isn't lost between hourly samples. Falls back to hourly light levels when
@@ -377,7 +394,10 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
         ? { metric, value, observedAt: provenance.asOf }
         : undefined;
     }
-    return conditions.current.find((r) => r.metric === metric);
+    const reading = conditions.current.find((r) => r.metric === metric);
+    // Without a fresh station, the API's current weather is the forecast's current hour: no dot.
+    if (reading?.source === 'nws' && conditions.currentBasis !== 'station') return undefined;
+    return reading;
   };
 
   const rows: MeteogramRow[] = specs.map((spec) => {
@@ -437,29 +457,20 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
       });
     }
 
-    const limits: MeteogramLimit[] = thresholds
-      .filter((t) => spec.metrics.includes(t.metric))
-      .map((t) => {
-        const value =
-          t.metric === 'combinedTempF' ? t.value : displayValue(t.metric, t.value, unit);
-        const prefix =
-          t.metric === 'windGust'
-            ? 'gust limit'
-            : t.metric === 'windSpeed'
-              ? 'wind limit'
-              : 'limit';
-        const degree =
-          spec.id === 'airTemp' || spec.id === 'waterTemp' || spec.id === 'combinedTempF'
-            ? '°'
-            : '';
-        return {
-          thresholdId: t.id,
-          metric: t.metric,
-          comparison: t.comparison,
-          value,
-          label: `${prefix} ${fmt(value, unit)}${degree}`,
-        };
-      });
+    const rowThresholds = thresholds.filter((t) => spec.metrics.includes(t.metric));
+    const limits: MeteogramLimit[] = rowThresholds.map((t) => {
+      const value = t.metric === 'combinedTempF' ? t.value : displayValue(t.metric, t.value, unit);
+      const prefix = LIMIT_KINDS[t.metric] ?? 'limit';
+      const degree =
+        spec.id === 'airTemp' || spec.id === 'waterTemp' || spec.id === 'combinedTempF' ? '°' : '';
+      return {
+        thresholdId: t.id,
+        metric: t.metric,
+        comparison: t.comparison,
+        value,
+        label: `${prefix} ${fmt(value, unit)}${degree}`,
+      };
+    });
 
     const reading =
       spec.id === 'wind'
@@ -508,21 +519,32 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
     const main = series.find((s) => s.role === 'main');
     const gust = series.find((s) => s.role === 'gust');
     const doubtful = series.find((s) => s.role === 'setAside');
-    const gustLimit = limits.find((l) => l.metric === 'windGust');
-    const mainLimit = limits.find((l) => l.metric !== 'windGust');
+    // From the evaluation's own hours, so a margin can't contradict the hour's status. Null for a
+    // value it didn't compare (missing, stale or flagged).
+    const marginAt = (i: number) => {
+      const hour = evaluated?.timeline.hours[i];
+      const margin = hour ? limitMargin(hour, rowThresholds) : null;
+      return margin ? marginWords(margin, unit, limits) : null;
+    };
     const direction = forecast.map((p) => p.values.windDirection);
 
     const readouts = forecast.map((_, i) => {
       const v = main?.points[i]?.value ?? null;
       const measured = main?.points[i]?.measured ? ' measured' : '';
+      const margin = marginAt(i);
       if (spec.id === 'wind') {
         const g = gust?.points[i]?.value ?? null;
         if (v === null && g === null) return 'no value';
-        const parts = [
-          `${v === null ? '–' : fmt(v, unit)}${g === null ? '' : `, gusts ${fmt(g, unit)}`} ${symbol}${measured}`,
-        ];
-        if (gustLimit && g !== null) parts.push(marginWords(g, gustLimit, unit));
-        else if (mainLimit && v !== null) parts.push(marginWords(v, mainLimit, unit));
+        const speed = v === null ? '–' : fmt(v, unit);
+        // A station often reports no gust, which leaves the forecast's beside a measured speed.
+        const amount =
+          g === null
+            ? `${speed} ${symbol}${measured}`
+            : measured && !gust?.points[i]?.measured
+              ? `${speed} measured, gusts ${fmt(g, unit)} ${symbol}`
+              : `${speed}, gusts ${fmt(g, unit)} ${symbol}${measured}`;
+        const parts = [amount];
+        if (margin) parts.push(margin);
         const d = direction[i];
         if (typeof d === 'number' && v !== 0) parts.push(`from ${compassPoint(d)}`);
         return parts.join(' · ');
@@ -536,7 +558,7 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
       const amount =
         unit === 'percent' ? `${fmt(v, unit)}%` : `${fmt(v, unit)} ${symbol}${measured}`;
       const parts = [amount];
-      if (mainLimit) parts.push(marginWords(v, mainLimit, unit));
+      if (margin) parts.push(margin);
       if (spec.id === 'airTemp') {
         const air = forecast[i]?.values.airTemp;
         const dew = forecast[i]?.values.dewPoint;

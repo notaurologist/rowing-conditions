@@ -16,6 +16,7 @@ const hour = {
     },
     { kind: 'daylight' },
   ],
+  passes: [{ thresholdId: 't-gust', metric: 'windGust', value: 18, limit: 20, unit: 'mph' }],
   unknowns: [{ thresholdId: 't-water', metric: 'waterTemp', reason: 'stale' }],
 };
 
