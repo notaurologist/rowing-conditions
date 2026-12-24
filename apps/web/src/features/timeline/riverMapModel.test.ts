@@ -6,7 +6,7 @@ import {
   boatPlace,
   dragged,
   keysRunDownriver,
-  labelGap,
+  labelBox,
   labelSide,
   placeOf,
   pointAt,
@@ -91,7 +91,7 @@ describe('places on the frame', () => {
   });
 
   it('keeps the label clear of the ring around the boat', () => {
-    const gap = (y: number) => labelGap({ ...view, location: { x: 0, y } }); // 10 m to a pixel
+    const gap = (y: number) => labelBox({ ...view, location: { x: 0, y } }, 'Dock', 'above').gap; // 10 m to a pixel
     expect([gap(0), gap(100), gap(900)]).toEqual([28, 18, 8]);
   });
 
@@ -99,6 +99,32 @@ describe('places on the frame', () => {
     const north = { ...view, location: { x: 0, y: 300 } };
     expect(labelSide(north, 'Dock', 0)).toBe('above'); // wind from the south, clear of it
     expect(labelSide(north, 'Dock', 180)).not.toBe('above'); // from the north, over the label
+  });
+
+  it('uses a corner when the ring or the arrow covers every side', () => {
+    // As at Turners Falls: the mark is 38 px west of the boat, with the wind from west-northwest.
+    const west = { ...view, location: { x: -380, y: 20 } };
+    expect(labelSide(west, 'Turners Falls', 110)).toBe('below-left');
+  });
+
+  it('never puts the label under the boat’s ring, wherever the location and the wind are', () => {
+    const under: string[] = [];
+    for (let bearing = 0; bearing < 360; bearing += 15) {
+      for (const px of [0, 5, 10, 20, 30, 40, 60, 80]) {
+        const radians = (bearing * Math.PI) / 180;
+        const location = { x: Math.sin(radians) * px * 10, y: Math.cos(radians) * px * 10 };
+        for (const toward of [null, 0, 45, 90, 135, 180, 225, 270, 315]) {
+          for (const name of ['Dock', 'Turners Falls', 'A long name for a boathouse']) {
+            const there = { ...view, location };
+            const box = labelBox(there, name, labelSide(there, name, toward));
+            const dx = 187.5 - Math.max(box.x, Math.min(box.x + box.width, 187.5));
+            const dy = 122 - Math.max(box.y, Math.min(box.y + box.height, 122));
+            if (Math.hypot(dx, dy) < 24) under.push(`${name} ${bearing}° ${px}px ${toward}`);
+          }
+        }
+      }
+    }
+    expect(under).toEqual([]);
   });
 });
 
