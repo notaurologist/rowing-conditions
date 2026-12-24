@@ -72,7 +72,7 @@ export function RiverMap({ shape, location, wind, label, units }: Props) {
 
   const forward = keysRunDownriver(view);
   const share = along / length;
-  const arrow = wind.toward === null ? null : boatArrow(boatAt, wind.toward);
+  const arrow = wind.toward === null ? null : boatArrow(boatAt, wind.toward, mark);
 
   return (
     <figure className="river-map">

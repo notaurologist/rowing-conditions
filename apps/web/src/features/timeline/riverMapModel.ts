@@ -93,17 +93,34 @@ export function arrowPlaces(view: RiverView): Place[] {
 const ARROW_GAP = 34; // px from the boat to the wind's arrow, clear of its hull and wake
 const ARROW_LENGTH = 36;
 
+const MARK_CLEAR = 18; // px from the arrow's middle line to the mark's center: head, outline and mark
+
 /**
  * How far from the boat the arrow's tail starts and its tip ends, in px along the wind. It comes at
- * the boat from upwind, or leaves it downwind where it would be cut off by the frame.
+ * the boat from upwind, or leaves it downwind where it would be cut off by the frame or cover the
+ * location's mark.
  */
-export function boatArrow(boat: Place, toward: number): { tail: number; tip: number } {
+export function boatArrow(boat: Place, toward: number, mark: Place): { tail: number; tip: number } {
   const reach = ARROW_GAP + ARROW_LENGTH;
   const radians = (toward * Math.PI) / 180;
-  const x = boat.left * FRAME.width - Math.sin(radians) * reach;
-  const y = boat.top * FRAME.height + Math.cos(radians) * reach;
-  const fits = x > 6 && x < FRAME.width - 6 && y > 6 && y < FRAME.height - 6;
-  return fits ? { tail: -reach, tip: -ARROW_GAP } : { tail: ARROW_GAP, tip: reach };
+  const wind = { x: Math.sin(radians), y: -Math.cos(radians) };
+  const from = inPixels(boat);
+  const to = inPixels(mark);
+  const off = { x: to.x - from.x, y: to.y - from.y };
+  const along = off.x * wind.x + off.y * wind.y; // the mark's place, downwind of the boat
+  const beside = off.x * wind.y - off.y * wind.x;
+  const upwind = { tail: -reach, tip: -ARROW_GAP };
+  const downwind = { tail: ARROW_GAP, tip: reach };
+  const fits = ({ tail, tip }: typeof upwind) => {
+    const far = Math.abs(tail) > Math.abs(tip) ? tail : tip;
+    const x = from.x + wind.x * far;
+    const y = from.y + wind.y * far;
+    return x > 6 && x < FRAME.width - 6 && y > 6 && y < FRAME.height - 6;
+  };
+  const clear = ({ tail, tip }: typeof upwind) =>
+    Math.hypot(along - Math.max(tail, Math.min(tip, along)), beside) >= MARK_CLEAR;
+  if (!fits(upwind)) return downwind;
+  return !clear(upwind) && fits(downwind) ? downwind : upwind;
 }
 
 type Side = 'above' | 'below' | 'left' | 'right';
@@ -168,7 +185,7 @@ export function labelSide(view: RiverView, name: string, toward: number | null):
   const boat = inPixels(place);
   const covered = [{ ...boat, r: RING, cost: 10 }]; // the ring matters more than all of the arrow
   if (toward !== null) {
-    const { tail, tip } = boatArrow(place, toward);
+    const { tail, tip } = boatArrow(place, toward, placeOf(view, view.location));
     const radians = (toward * Math.PI) / 180;
     for (const share of [0, 0.25, 0.5, 0.75, 1]) {
       const d = tail + share * (tip - tail);

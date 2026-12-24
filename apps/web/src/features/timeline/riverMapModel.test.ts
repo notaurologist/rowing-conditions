@@ -97,14 +97,15 @@ describe('places on the frame', () => {
 
   it('moves the label where the wind’s arrow would cover it', () => {
     const north = { ...view, location: { x: 0, y: 300 } };
-    expect(labelSide(north, 'Dock', 0)).toBe('above'); // wind from the south, clear of it
-    expect(labelSide(north, 'Dock', 180)).not.toBe('above'); // from the north, over the label
+    expect(labelSide(north, 'Turners Falls', 0)).toBe('above'); // wind from the south, clear of it
+    expect(labelSide(north, 'Turners Falls', 135)).toBe('right'); // from the northwest, over it
+    expect(labelSide(north, 'Turners Falls', 225)).toBe('left'); // from the northeast
   });
 
   it('uses a corner when the ring or the arrow covers every side', () => {
-    // As at Turners Falls: the mark is 38 px west of the boat, with the wind from west-northwest.
-    const west = { ...view, location: { x: -380, y: 20 } };
-    expect(labelSide(west, 'Turners Falls', 110)).toBe('below-left');
+    // The mark is 15 px from the boat, just east of north, with the wind from the northeast.
+    const close = { ...view, location: { x: 13, y: 149 } };
+    expect(labelSide(close, 'Turners Falls', 230)).toBe('above-left');
   });
 
   it('never puts the label under the boat’s ring, wherever the location and the wind are', () => {
@@ -129,14 +130,46 @@ describe('places on the frame', () => {
 });
 
 describe('the wind’s arrow at the boat', () => {
+  const away = { left: 0.9, top: 0.9 }; // the location's mark, clear of the arrow
+
   it('comes from upwind, with its tip at the boat', () => {
-    expect(boatArrow({ left: 0.5, top: 0.5 }, 90)).toEqual({ tail: -70, tip: -34 });
+    expect(boatArrow({ left: 0.5, top: 0.5 }, 90, away)).toEqual({ tail: -70, tip: -34 });
   });
 
   it('leaves the boat downwind where the frame would cut it off', () => {
-    expect(boatArrow({ left: 0.1, top: 0.5 }, 90)).toEqual({ tail: 34, tip: 70 });
-    expect(boatArrow({ left: 0.5, top: 0.1 }, 180)).toEqual({ tail: 34, tip: 70 });
-    expect(boatArrow({ left: 0.1, top: 0.5 }, 270)).toEqual({ tail: -70, tip: -34 });
+    expect(boatArrow({ left: 0.1, top: 0.5 }, 90, away)).toEqual({ tail: 34, tip: 70 });
+    expect(boatArrow({ left: 0.5, top: 0.1 }, 180, away)).toEqual({ tail: 34, tip: 70 });
+    expect(boatArrow({ left: 0.1, top: 0.5 }, 270, away)).toEqual({ tail: -70, tip: -34 });
+  });
+
+  it('leaves the boat downwind where the mark would be under it', () => {
+    const middle = { left: 0.5, top: 0.5 };
+    const mark = { left: 0.5 - 45 / 375, top: 0.5 }; // 45 px west
+    expect(boatArrow(middle, 90, mark)).toEqual({ tail: 34, tip: 70 });
+    expect(boatArrow(middle, 270, mark)).toEqual({ tail: -70, tip: -34 });
+    expect(boatArrow(middle, 0, mark)).toEqual({ tail: -70, tip: -34 }); // off to one side
+  });
+
+  it('never covers the mark with the boat at its first place, whatever the wind', () => {
+    const under: string[] = [];
+    const boat = { left: 0.5, top: 0.5 };
+    for (let toward = 0; toward < 360; toward += 5) {
+      for (let bearing = 0; bearing < 360; bearing += 5) {
+        for (let px = 0; px <= 110; px += 5) {
+          const r = ((bearing - toward) * Math.PI) / 180;
+          const b = (bearing * Math.PI) / 180;
+          const mark = {
+            left: 0.5 + (Math.sin(b) * px) / 375,
+            top: 0.5 - (Math.cos(b) * px) / 244,
+          };
+          const { tail, tip } = boatArrow(boat, toward, mark);
+          const along = Math.cos(r) * px;
+          const off = Math.hypot(along - Math.max(tail, Math.min(tip, along)), Math.sin(r) * px);
+          if (off < 17.9) under.push(`${toward} ${bearing} ${px}`);
+        }
+      }
+    }
+    expect(under).toEqual([]);
   });
 });
 
