@@ -22,6 +22,9 @@ interface Props {
   waterTempNeeded?: boolean; // a rule set has a water or combined temperature limit
 }
 
+// Beside the words, never instead of them.
+const TREND_SYMBOLS = { rising: '↑', falling: '↓', stable: '→', unknown: '?' } as const;
+
 function Row({ row }: { row: ConditionRow }) {
   return (
     <li className="reading">
@@ -32,6 +35,12 @@ function Row({ row }: { row: ConditionRow }) {
         </span>
       ) : (
         <span className="reading-missing">{row.message}</span>
+      )}
+      {row.trend && (
+        <span className="reading-trend">
+          <span aria-hidden="true">{TREND_SYMBOLS[row.trend.direction]} </span>
+          {row.trend.text}
+        </span>
       )}
       {row.notes.map((note) => (
         <span key={note} className="reading-note">
@@ -67,12 +76,6 @@ function Measured({
               {g.source}. {g.when}.
               {g.qualifiers.length > 0 && ` Marked by the source: ${g.qualifiers.join(', ')}.`}
             </dd>
-            {g.trends.map((t) => (
-              <dd key={t.label}>
-                {g.labels.length > 1 && `${t.label}: `}
-                {t.text}.
-              </dd>
-            ))}
           </div>
         ))}
       </dl>

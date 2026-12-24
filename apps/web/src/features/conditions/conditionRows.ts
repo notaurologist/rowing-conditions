@@ -319,7 +319,6 @@ export interface MeasuredGroup {
   source: string;
   when: string; // "Observed 9:45 PM (35 min ago)", "For 10:00 PM, updated 4:20 PM (6 h ago)"
   qualifiers: string[]; // every one, including those that change nothing, such as Provisional
-  trends: { label: string; text: string }[];
 }
 
 export function measuredGroups(
@@ -346,10 +345,8 @@ export function measuredGroups(
       source: row.source,
       when,
       qualifiers,
-      trends: [],
     };
     group.labels.push(row.label);
-    if (row.trend) group.trends.push({ label: row.label, text: row.trend.text });
     groups.set(key, group);
   }
   return [...groups.values()];

@@ -43,7 +43,7 @@ describe('ConditionsPanel', () => {
     );
   });
 
-  it('shows the flow and gauge height trends in words (#73)', () => {
+  it('shows the flow and gauge height trends beside the values, without a tap (#73)', () => {
     const conditions = base();
     conditions.trends = [
       {
@@ -54,9 +54,10 @@ describe('ConditionsPanel', () => {
         to: '2026-10-26T02:00:00.000Z',
       },
     ];
-    const html = render(conditions);
-    expect(text(html)).toContain('Rising 120 cfs per hour since 7:00 PM');
-    expect(text(html)).toContain('Trend unknown: no recent readings');
+    const [visible = '', behindTap = ''] = render(conditions).split('<details');
+    expect(text(visible)).toContain('Rising 120 cfs per hour since 7:00 PM');
+    expect(text(visible)).toContain('Trend unknown: no recent readings');
+    expect(text(behindTap)).not.toMatch(/Rising|Trend unknown/);
   });
 
   it('says beside the value that it is old, and how old', () => {

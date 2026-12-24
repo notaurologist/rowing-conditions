@@ -232,6 +232,11 @@
   font-size: 0.85rem;
 }
 
+/* Which way flow or gauge height is going, in words. */
+.reading-trend {
+  font-size: var(--text-sm);
+}
+
 /* Always on screen: the value is old, flagged, or a forecast. */
 .reading-note {
   font-size: var(--text-sm);
