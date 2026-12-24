@@ -182,7 +182,7 @@ describe('createRiverShapes', () => {
     const result = await createRiverShapes({ source: { getWater }, cache })(here);
     expect(result).toMatchObject({ ok: true, data: { name: 'Test River' } });
     expect(cache.get.mock.calls[0]?.slice(0, 2)).toEqual([
-      '3dhp:river:45.0000,-90.0000',
+      '3dhp:river2:45.0000,-90.0000',
       cacheTtlMs.riverShape,
     ]);
   });
