@@ -39,10 +39,11 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0031 | Name the app Launch Window | Accepted | Kept |
 | 0032 | Fog as context: the NWS fog call and the dew point gap | Accepted | Kept; steam fog not taken up |
 | 0033 | Keep each NWPS flow forecast for 90 days | Accepted | Kept; replays don't use it yet (#139) |
-| 0034 | Wind along a course, out and back | Superseded by 0035 | Removed; wind map without a course (#149) |
+| 0034 | Wind along a course, out and back | Superseded by 0035 | Removed; the question is answered by the river map (0041) |
 | 0035 | A personal tool: the main screen keeps the answer and the meteogram | Accepted | Kept; alerts line added by 0038; strip replaced by 0040 |
 | 0036 | A flow forecast above 75% of a maximum limit is only probably within | Accepted | Built; no live case yet |
 | 0037 | Check a new forecast by its first step, and doubt one the gauge can't confirm | Accepted | Built; no live case yet |
 | 0038 | Name active NWS alerts under the headline | Accepted | Built; checked against live alerts |
 | 0039 | Solid color bands, a second font, and slate blue in dark mode | Accepted | Built |
 | 0040 | A bar for each day's hours, and measurement sources behind a tap | Accepted | Built |
+| 0041 | A river map with a boat to move along it | Accepted | Built |

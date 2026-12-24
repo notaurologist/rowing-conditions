@@ -25,6 +25,7 @@ export const cacheTtlMs = {
   nwsPoint: 30 * DAY,
   gaugeMetadata: 7 * DAY,
   placeSearch: 30 * DAY,
+  riverShape: 180 * DAY, // banks and islands rarely move, and USGS updates its maps slowly
 } as const;
 
 // How long a request waits for a cache read before asking the source as well. An awake database

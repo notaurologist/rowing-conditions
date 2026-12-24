@@ -1,4 +1,4 @@
-import type { DisplaySystem, Metric, SavedLocation } from '@rowing/core';
+import type { DisplaySystem, Metric, RiverShape, SavedLocation } from '@rowing/core';
 import { lazy, Suspense, useState } from 'react';
 import { ErrorBoundary } from '../../components/ErrorBoundary.tsx';
 import { MapLoadProblem } from '../../components/MapLoadProblem.tsx';
@@ -11,6 +11,7 @@ import { dayBarsModel } from './dayBars.ts';
 import type { LocationEvaluation } from './evaluateLocation.ts';
 import { Meteogram } from './Meteogram.tsx';
 import { meteogramModel, readoutHour } from './meteogramModel.ts';
+import { RiverMap } from './RiverMap.tsx';
 
 const WindMap = lazy(() => loadOnDemand('WindMap', () => import('./WindMap.tsx')));
 
@@ -21,9 +22,18 @@ interface Props {
   alongside?: readonly LocationEvaluation[]; // every attached rule set, for the notices
   units: DisplaySystem;
   now: string;
+  river?: RiverShape | null | 'loading'; // null: none is mapped, or it couldn't be loaded
 }
 
-export function TimelineSection({ conditions, location, evaluated, alongside, units, now }: Props) {
+export function TimelineSection({
+  conditions,
+  location,
+  evaluated,
+  alongside,
+  units,
+  now,
+  river = null,
+}: Props) {
   const all = alongside ?? (evaluated ? [evaluated] : []);
   const missing = (e: LocationEvaluation | null) =>
     unreachedMetrics(conditions, location.gaugeRef, e);
@@ -86,14 +96,27 @@ export function TimelineSection({ conditions, location, evaluated, alongside, un
               </MapLoadProblem>
             }
           >
-            <Suspense fallback={<div className="wind-map-frame map-loading">Loading map…</div>}>
-              <WindMap
-                lat={location.lat}
-                lon={location.lon}
+            {river === 'loading' ? (
+              <div className="river-frame map-loading">Loading map…</div>
+            ) : river ? (
+              <RiverMap
+                key={location.id}
+                shape={river}
+                location={location}
                 wind={picked.wind}
                 label={picked.label}
+                units={units}
               />
-            </Suspense>
+            ) : (
+              <Suspense fallback={<div className="wind-map-frame map-loading">Loading map…</div>}>
+                <WindMap
+                  lat={location.lat}
+                  lon={location.lon}
+                  wind={picked.wind}
+                  label={picked.label}
+                />
+              </Suspense>
+            )}
           </ErrorBoundary>
         </>
       ) : (

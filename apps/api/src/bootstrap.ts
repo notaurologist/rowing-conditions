@@ -3,6 +3,7 @@ import { createNominatimAdapter } from './adapters/nominatim/nominatim.ts';
 import { NOMINATIM_MIN_INTERVAL_MS } from './adapters/nominatim/requests.ts';
 import { createNwpsAdapter } from './adapters/nwps/nwps.ts';
 import { createNwsAdapter } from './adapters/nws/nws.ts';
+import { createThreeDhpAdapter } from './adapters/threedhp/threedhp.ts';
 import { createUsgsAdapter } from './adapters/usgs/usgs.ts';
 import { createApp } from './app.ts';
 import { type Config, loadConfig } from './config.ts';
@@ -13,6 +14,7 @@ import { createErrorLog } from './services/errorLog.ts';
 import { createForecastArchive } from './services/forecastArchive.ts';
 import { createPlaceSearch } from './services/places.ts';
 import { createDatabaseGate } from './services/requestGate.ts';
+import { createRiverShapes } from './services/riverShape.ts';
 import { createSourceCache } from './services/sourceCache.ts';
 import { saveForecast } from './services/stageFlow.ts';
 
@@ -55,6 +57,7 @@ export function createApi(config: Config, connection: ConnectionOptions = {}) {
   return createApp({
     usgs,
     conditions: (input) => getConditions(input, { usgs, nwps, nws, cache, now, archive }),
+    river: createRiverShapes({ source: createThreeDhpAdapter({ logger }), cache }),
     ...(config.geocodingEnabled ? { searchPlaces: createPlaceSearch({ geocoder, cache }) } : {}),
     errorLog,
     settleWrites: writes.settle,

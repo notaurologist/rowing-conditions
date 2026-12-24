@@ -383,6 +383,7 @@ Hono on Node. Export the app type so clients use `hono/client` for typed calls. 
 | GET | `/gauges/:ref` | `{ gauge, latest: Reading[], sources }` for a `usgs:` ref. Returns 404 if there's no such gauge. If the readings fail, it still returns the gauge, with that source marked `error`. `nwps:` refs get 501 until #18. |
 | GET | `/conditions?lat&lon&gaugeRef?&flowGaugeRefs?` | Current readings plus 48-hour hourly forecast (including forecast flow where available) and daylight data. `flowGaugeRefs` (comma-separated, up to 5) adds flow series for gauges named by rule sets. Always 200 on valid input; failures are reported per source. |
 | POST | `/forecasts/:ref` | Archives an `nwps:` gauge's current forecast and answers 204. Called by the web app when a response's `Unsaved-Forecast` header names the gauge (see `forecast_archive` below). It goes through the cache, so repeats don't add NWPS requests. |
+| GET | `/river?lat&lon` | `{ river: RiverShape \| null }`: the river or lake at a location, with a line along it, for the river map. Null where none is mapped well enough. 502 when USGS can't be reached. The browser may keep an answer for a week. |
 | GET | `/places/search?q` | `{ places: Place[] }` from Nominatim, US only, at most 5. `q` is 2 to 200 characters. Clients call it only when the user submits a search (the usage policy forbids autocomplete). Returns 503 when `GEOCODING_ENABLED=false`. |
 
 Routes validate input with `@hono/zod-validator` and answer 400 on invalid input. An adapter failure becomes 502 with `{ error: { source, kind, message } }`. `createApp(deps)` takes the adapters, so route tests pass in fake ones.
@@ -498,6 +499,7 @@ Fetch on demand, cache in Postgres. No scheduled jobs in the MVP.
   - NWS points lookup: 30 days
   - Gauge metadata: 7 days
   - Nominatim place search: 30 days (places don't move, and the usage policy asks for caching)
+  - River shapes: 180 days, including that a location has none
 - **On upstream failure**, serve the last cached value marked `stale` if one exists.
 - **Concurrent fetches** for the same key are deduplicated in process.
 - **Implementation:** `createSourceCache({ db, logger, writes, now })` in `apps/api/src/services/sourceCache.ts`. `cache.get(key, ttlMs, schema, fetch)` returns one of three results:
@@ -599,6 +601,7 @@ No secrets in code or fixtures.
     - `over`: past a limit, for the line, the hatching and the words. `problem`: errors, warnings and destructive actions, always in words.
     - `day-*`: the day bars, by status, with their edges and words. Statuses also differ by fill, edge and words, never by color alone.
   - **Contrast:** text is at least 4.5 and lines at least 3 against both the day and night shade of every band, in both themes. The edge of each day bar is at least 3 against the page.
+  - `map-*`, `boat`: the river map's land, water and edge, the wind's arrow at the boat with its outline, and the boat.
   - **Shape:** square corners and solid color. No cards, pills, gradients or rows of tiles. Bands and the headline's block run into the page's side margin (`--gutter`), so on a phone they reach both edges of the screen, and on a wide one both edges of the page's column.
   - **Type:** Source Sans 3 for text, with tabular numbers, and Barlow Condensed SemiBold for headings and big numbers (`--font-display`; no other weight is included). Both are self-hosted from `src/assets/fonts/`, latin subset, each with its SIL Open Font License file.
 - Charts with visx (scales and shapes). The 48-hour timeline is a feature folder of its own (`features/timeline/`) with its chart components kept independent of data fetching, so they can be tested with fixture data.
@@ -626,7 +629,12 @@ No secrets in code or fixtures.
 - **Day bars** (`src/features/timeline/`, decision 0040):
   - `dayBarsModel` turns the evaluation's periods into one row per local day: its result in words, its bars, and the clock all rows share (`clockRange`: the earliest first light rounded down to the hour, to the latest last light rounded up). Positions are the wall clock's, not hours since the forecast began, so a daylight saving change doesn't shift a day. Periods are cut at local midnight.
   - `DayBars` draws the rows and the selected hour's line in words, with 48 px arrows. A bar's label is the longest wording that fits (`barLabel`), worked out for a 375 px phone and again for a wide one.
-  - **The selected hour** is held by `TimelineSection`, by its time, and passed to the day bars, the chart and the wind map. It starts at the next window's first whole hour, and follows it as time passes or data changes until the person picks an hour. A picked hour is kept by its time, not its position, so new data doesn't move it; once it is no longer in the forecast, it returns to the next window (`readoutHour`, #177).
+  - **The selected hour** is held by `TimelineSection`, by its time, and passed to the day bars, the chart and the map. It starts at the next window's first whole hour, and follows it as time passes or data changes until the person picks an hour. A picked hour is kept by its time, not its position, so new data doesn't move it; once it is no longer in the forecast, it returns to the next window (`readoutHour`, #177).
+  - **The river map** (`RiverMap.tsx`, words and places in `riverMapModel.ts`; decision 0041):
+    - `services/riverShape.ts` in the API picks the river and its line from 3DHP: it joins a river's lines downstream, keeps the stretches that are on water, and takes the closest river counted in its own widths, so a boathouse at the mouth of a creek gets the river.
+    - `packages/core/src/river` has the math: a flat plane in meters with longitude scaled, the boat's heading along the line, and the wind's angle off the bow.
+    - `CurrentConditions` asks for `/river` beside `/conditions`. While it loads, a box the size of the map holds the place. Null or a failure shows `WindMap`.
+    - The boat is dragged from a 48 px handle with `touch-action: none`. Everywhere else on the map a finger scrolls the page. A native range input, laid invisibly over the map, moves the boat by keyboard and VoiceOver, and arrow keys move it the way they point.
   - **Tapping and dragging** (`useHourGesture`) is the same for the bars and the chart: a tap, or a sideways drag, picks the hour, and a vertical one is left to the page (`touch-action: pan-y`). For keyboard and VoiceOver there is one native range input, laid invisibly over the hour's words, with `aria-valuetext` giving the hour, its status and its light.
 - **Meteogram** (`src/features/timeline/`):
   - `meteogramModel` turns a `/conditions` response and its evaluation into rows on one time axis:

@@ -1,0 +1,2781 @@
+{
+  "url": "https://3dhp.nationalmap.gov/arcgis/rest/services/usgs_3dhp_all/FeatureServer/50/query?where=featuretype%3D5&geometry=-71.79368%2C42.24712%2C-71.71832%2C42.30288&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=id3dhp%2Cgnisidlabel%2Clevelpath%2Chydrosequence%2Cflowdirection%2Cwaterbodyid3dhp&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00002&f=json",
+  "recordedAt": "2026-12-24T19:00:28.472Z",
+  "status": 200,
+  "body": {
+    "objectIdFieldName": "OBJECTID",
+    "globalIdFieldName": "",
+    "geometryType": "esriGeometryPolyline",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "hasM": false,
+    "hasZ": false,
+    "fields": [
+      {
+        "name": "id3dhp",
+        "alias": "id3dhp",
+        "type": "esriFieldTypeString",
+        "length": 7
+      },
+      {
+        "name": "gnisidlabel",
+        "alias": "gnisidlabel",
+        "type": "esriFieldTypeString",
+        "length": 120
+      },
+      {
+        "name": "levelpath",
+        "alias": "levelpath",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "hydrosequence",
+        "alias": "hydrosequence",
+        "type": "esriFieldTypeDouble"
+      },
+      {
+        "name": "flowdirection",
+        "alias": "flowdirection",
+        "type": "esriFieldTypeSmallInteger"
+      },
+      {
+        "name": "waterbodyid3dhp",
+        "alias": "waterbodyid3dhp",
+        "type": "esriFieldTypeString",
+        "length": 7
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "id3dhp": "135SH",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 5888986,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LI9QF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73893,
+                42.25053
+              ],
+              [
+                -71.73891,
+                42.25026
+              ],
+              [
+                -71.73881,
+                42.24995
+              ],
+              [
+                -71.73852,
+                42.2493
+              ],
+              [
+                -71.73829,
+                42.24894
+              ],
+              [
+                -71.73804,
+                42.24876
+              ],
+              [
+                -71.73749,
+                42.24853
+              ],
+              [
+                -71.73745,
+                42.24844
+              ],
+              [
+                -71.73685,
+                42.24813
+              ],
+              [
+                -71.73658,
+                42.24805
+              ],
+              [
+                -71.73561,
+                42.24796
+              ],
+              [
+                -71.7346,
+                42.24766
+              ],
+              [
+                -71.73392,
+                42.24762
+              ],
+              [
+                -71.73346,
+                42.24771
+              ],
+              [
+                -71.73335,
+                42.24781
+              ],
+              [
+                -71.73323,
+                42.24803
+              ],
+              [
+                -71.73234,
+                42.24829
+              ],
+              [
+                -71.73176,
+                42.24853
+              ],
+              [
+                -71.7312,
+                42.24837
+              ],
+              [
+                -71.73066,
+                42.24829
+              ],
+              [
+                -71.73052,
+                42.24816
+              ],
+              [
+                -71.73039,
+                42.24795
+              ],
+              [
+                -71.73013,
+                42.24743
+              ],
+              [
+                -71.73008,
+                42.24717
+              ],
+              [
+                -71.72998,
+                42.24713
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "17YML",
+          "gnisidlabel": "Poor Farm Brook",
+          "levelpath": 6198706,
+          "hydrosequence": 6198706,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LHXCN"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.7541,
+                42.30163
+              ],
+              [
+                -71.75374,
+                42.30174
+              ],
+              [
+                -71.75308,
+                42.30221
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "1CTW0",
+          "gnisidlabel": null,
+          "levelpath": 6044737,
+          "hydrosequence": 6044737,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75462,
+                42.26686
+              ],
+              [
+                -71.75428,
+                42.2671
+              ],
+              [
+                -71.75391,
+                42.26746
+              ],
+              [
+                -71.75356,
+                42.26753
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "1HNZC",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 5966809,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LDMLZ"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73524,
+                42.25702
+              ],
+              [
+                -71.73514,
+                42.25681
+              ],
+              [
+                -71.73517,
+                42.25654
+              ],
+              [
+                -71.73495,
+                42.25616
+              ],
+              [
+                -71.7349,
+                42.25577
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "1W51C",
+          "gnisidlabel": null,
+          "levelpath": 5908571,
+          "hydrosequence": 5908571,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LI9QF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.74102,
+                42.25262
+              ],
+              [
+                -71.7407,
+                42.25238
+              ],
+              [
+                -71.74045,
+                42.25225
+              ],
+              [
+                -71.7402,
+                42.25205
+              ],
+              [
+                -71.74012,
+                42.25188
+              ],
+              [
+                -71.74016,
+                42.25151
+              ],
+              [
+                -71.74002,
+                42.25133
+              ],
+              [
+                -71.7397,
+                42.25106
+              ],
+              [
+                -71.73893,
+                42.25053
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "25T56",
+          "gnisidlabel": null,
+          "levelpath": 6179664,
+          "hydrosequence": 6179664,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LHXCN"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75179,
+                42.2979
+              ],
+              [
+                -71.75204,
+                42.29786
+              ],
+              [
+                -71.75209,
+                42.29788
+              ],
+              [
+                -71.75223,
+                42.29813
+              ],
+              [
+                -71.75237,
+                42.29824
+              ],
+              [
+                -71.75291,
+                42.29816
+              ],
+              [
+                -71.75354,
+                42.29828
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "2AN7K",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6025107,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75356,
+                42.26753
+              ],
+              [
+                -71.75334,
+                42.26716
+              ],
+              [
+                -71.75312,
+                42.26627
+              ],
+              [
+                -71.75293,
+                42.2658
+              ],
+              [
+                -71.7527,
+                42.26538
+              ],
+              [
+                -71.75248,
+                42.26517
+              ],
+              [
+                -71.75252,
+                42.26454
+              ],
+              [
+                -71.75248,
+                42.26432
+              ],
+              [
+                -71.75234,
+                42.26406
+              ],
+              [
+                -71.75196,
+                42.26354
+              ],
+              [
+                -71.7519,
+                42.26342
+              ],
+              [
+                -71.75186,
+                42.26311
+              ],
+              [
+                -71.75187,
+                42.2627
+              ],
+              [
+                -71.75198,
+                42.26254
+              ],
+              [
+                -71.75206,
+                42.26232
+              ],
+              [
+                -71.75209,
+                42.26214
+              ],
+              [
+                -71.75205,
+                42.26201
+              ],
+              [
+                -71.75183,
+                42.26168
+              ],
+              [
+                -71.75151,
+                42.26136
+              ],
+              [
+                -71.75099,
+                42.26098
+              ],
+              [
+                -71.75067,
+                42.26083
+              ],
+              [
+                -71.75063,
+                42.26076
+              ],
+              [
+                -71.75068,
+                42.26044
+              ],
+              [
+                -71.75055,
+                42.25991
+              ],
+              [
+                -71.75051,
+                42.25897
+              ],
+              [
+                -71.75063,
+                42.25848
+              ],
+              [
+                -71.75049,
+                42.25792
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "2P6Q8",
+          "gnisidlabel": null,
+          "levelpath": 6237043,
+          "hydrosequence": 6275081,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "J4072"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73669,
+                42.2915
+              ],
+              [
+                -71.7368,
+                42.29146
+              ],
+              [
+                -71.73693,
+                42.29125
+              ],
+              [
+                -71.73703,
+                42.29119
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "38JPU",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6198707,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LHXCN"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75188,
+                42.30296
+              ],
+              [
+                -71.75192,
+                42.30293
+              ],
+              [
+                -71.75234,
+                42.30295
+              ],
+              [
+                -71.75265,
+                42.30281
+              ],
+              [
+                -71.75298,
+                42.30254
+              ],
+              [
+                -71.75304,
+                42.30242
+              ],
+              [
+                -71.75308,
+                42.30221
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "3RXRF",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6160478,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LHXCN"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75354,
+                42.29828
+              ],
+              [
+                -71.75392,
+                42.29795
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "46FRT",
+          "gnisidlabel": "West Brook",
+          "levelpath": 6064083,
+          "hydrosequence": 6121687,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98V2"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73891,
+                42.28383
+              ],
+              [
+                -71.73918,
+                42.28364
+              ],
+              [
+                -71.73957,
+                42.28354
+              ],
+              [
+                -71.73997,
+                42.28325
+              ],
+              [
+                -71.74026,
+                42.28319
+              ],
+              [
+                -71.7405,
+                42.28306
+              ],
+              [
+                -71.74086,
+                42.283
+              ],
+              [
+                -71.74147,
+                42.28256
+              ],
+              [
+                -71.74198,
+                42.28232
+              ],
+              [
+                -71.74208,
+                42.2822
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "4KYNP",
+          "gnisidlabel": "Poor Farm Brook",
+          "levelpath": 6198706,
+          "hydrosequence": 6237040,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "J5U2B"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.76204,
+                42.30283
+              ],
+              [
+                -71.7622,
+                42.30268
+              ],
+              [
+                -71.7622,
+                42.30256
+              ],
+              [
+                -71.76207,
+                42.3024
+              ],
+              [
+                -71.76178,
+                42.30228
+              ],
+              [
+                -71.76171,
+                42.30222
+              ],
+              [
+                -71.7617,
+                42.30215
+              ],
+              [
+                -71.76183,
+                42.30179
+              ],
+              [
+                -71.76169,
+                42.30164
+              ],
+              [
+                -71.76158,
+                42.30138
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "54CEM",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6064082,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75589,
+                42.28213
+              ],
+              [
+                -71.75606,
+                42.28151
+              ],
+              [
+                -71.75604,
+                42.28134
+              ],
+              [
+                -71.75593,
+                42.28103
+              ],
+              [
+                -71.75593,
+                42.28085
+              ],
+              [
+                -71.75627,
+                42.28022
+              ],
+              [
+                -71.75639,
+                42.27992
+              ],
+              [
+                -71.75652,
+                42.27953
+              ],
+              [
+                -71.75653,
+                42.27926
+              ],
+              [
+                -71.75647,
+                42.27876
+              ],
+              [
+                -71.75637,
+                42.27832
+              ],
+              [
+                -71.75621,
+                42.27813
+              ],
+              [
+                -71.75599,
+                42.27766
+              ],
+              [
+                -71.75575,
+                42.2773
+              ],
+              [
+                -71.75578,
+                42.27712
+              ],
+              [
+                -71.75607,
+                42.27653
+              ],
+              [
+                -71.75597,
+                42.27559
+              ],
+              [
+                -71.75597,
+                42.27536
+              ],
+              [
+                -71.75603,
+                42.27522
+              ],
+              [
+                -71.75573,
+                42.27398
+              ],
+              [
+                -71.75549,
+                42.27355
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "5E1A5",
+          "gnisidlabel": null,
+          "levelpath": 6370425,
+          "hydrosequence": 6389324,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98IW"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73577,
+                42.2732
+              ],
+              [
+                -71.73555,
+                42.27313
+              ],
+              [
+                -71.73539,
+                42.27302
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "5IV0A",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6102514,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75705,
+                42.29046
+              ],
+              [
+                -71.75711,
+                42.29024
+              ],
+              [
+                -71.7571,
+                42.29011
+              ],
+              [
+                -71.75681,
+                42.28932
+              ],
+              [
+                -71.75674,
+                42.28897
+              ],
+              [
+                -71.75677,
+                42.28875
+              ],
+              [
+                -71.75697,
+                42.28822
+              ],
+              [
+                -71.75697,
+                42.28781
+              ],
+              [
+                -71.75661,
+                42.28681
+              ],
+              [
+                -71.75664,
+                42.28632
+              ],
+              [
+                -71.75659,
+                42.28605
+              ],
+              [
+                -71.75617,
+                42.28511
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "5XF7D",
+          "gnisidlabel": null,
+          "levelpath": 5986232,
+          "hydrosequence": 6025110,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "J6OF3"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.72886,
+                42.2565
+              ],
+              [
+                -71.72887,
+                42.25641
+              ],
+              [
+                -71.72899,
+                42.25639
+              ],
+              [
+                -71.72901,
+                42.25629
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "6LQB0",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6179665,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LHXCN"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75308,
+                42.30221
+              ],
+              [
+                -71.75268,
+                42.30193
+              ],
+              [
+                -71.75258,
+                42.30177
+              ],
+              [
+                -71.75257,
+                42.30159
+              ],
+              [
+                -71.75269,
+                42.30129
+              ],
+              [
+                -71.75275,
+                42.30083
+              ],
+              [
+                -71.75284,
+                42.30053
+              ],
+              [
+                -71.7533,
+                42.29979
+              ],
+              [
+                -71.75343,
+                42.29949
+              ],
+              [
+                -71.75347,
+                42.29927
+              ],
+              [
+                -71.75349,
+                42.2988
+              ],
+              [
+                -71.75362,
+                42.29865
+              ],
+              [
+                -71.75365,
+                42.29857
+              ],
+              [
+                -71.75354,
+                42.29828
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "6VGPD",
+          "gnisidlabel": null,
+          "levelpath": 6179664,
+          "hydrosequence": 6217820,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JT3MW"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75079,
+                42.29708
+              ],
+              [
+                -71.75084,
+                42.29717
+              ],
+              [
+                -71.75073,
+                42.29728
+              ],
+              [
+                -71.75077,
+                42.29737
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7EWJQ",
+          "gnisidlabel": null,
+          "levelpath": 6141074,
+          "hydrosequence": 6160504,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98ME"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.78332,
+                42.28062
+              ],
+              [
+                -71.7835,
+                42.28063
+              ],
+              [
+                -71.78354,
+                42.28065
+              ],
+              [
+                -71.78357,
+                42.28075
+              ],
+              [
+                -71.78375,
+                42.28076
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7H5FX",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 5966806,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.74547,
+                42.25311
+              ],
+              [
+                -71.74611,
+                42.25263
+              ],
+              [
+                -71.74676,
+                42.25227
+              ],
+              [
+                -71.74837,
+                42.252
+              ],
+              [
+                -71.74849,
+                42.25155
+              ],
+              [
+                -71.74852,
+                42.25119
+              ],
+              [
+                -71.7485,
+                42.25093
+              ],
+              [
+                -71.74842,
+                42.25066
+              ],
+              [
+                -71.74833,
+                42.25049
+              ],
+              [
+                -71.74804,
+                42.25013
+              ],
+              [
+                -71.74792,
+                42.25003
+              ],
+              [
+                -71.74773,
+                42.24994
+              ],
+              [
+                -71.747,
+                42.24988
+              ],
+              [
+                -71.74644,
+                42.2494
+              ],
+              [
+                -71.74603,
+                42.24901
+              ],
+              [
+                -71.74571,
+                42.24866
+              ],
+              [
+                -71.74552,
+                42.24839
+              ],
+              [
+                -71.7455,
+                42.24832
+              ],
+              [
+                -71.74557,
+                42.24824
+              ],
+              [
+                -71.74653,
+                42.24759
+              ],
+              [
+                -71.74686,
+                42.24733
+              ],
+              [
+                -71.74702,
+                42.24713
+              ],
+              [
+                -71.74711,
+                42.24687
+              ],
+              [
+                -71.74706,
+                42.24664
+              ],
+              [
+                -71.74682,
+                42.24638
+              ],
+              [
+                -71.74613,
+                42.24587
+              ],
+              [
+                -71.74575,
+                42.24564
+              ],
+              [
+                -71.74565,
+                42.24534
+              ],
+              [
+                -71.74555,
+                42.24522
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7ONUW",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 5908572,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LI9QF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73519,
+                42.25451
+              ],
+              [
+                -71.73542,
+                42.25436
+              ],
+              [
+                -71.7358,
+                42.25433
+              ],
+              [
+                -71.736,
+                42.25426
+              ],
+              [
+                -71.73604,
+                42.25419
+              ],
+              [
+                -71.7361,
+                42.25386
+              ],
+              [
+                -71.73631,
+                42.25343
+              ],
+              [
+                -71.73649,
+                42.25326
+              ],
+              [
+                -71.73696,
+                42.25298
+              ],
+              [
+                -71.73704,
+                42.25258
+              ],
+              [
+                -71.73705,
+                42.25163
+              ],
+              [
+                -71.73712,
+                42.25136
+              ],
+              [
+                -71.73726,
+                42.25116
+              ],
+              [
+                -71.73748,
+                42.25095
+              ],
+              [
+                -71.73766,
+                42.25096
+              ],
+              [
+                -71.73822,
+                42.25069
+              ],
+              [
+                -71.73893,
+                42.25053
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7THPI",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6005569,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75049,
+                42.25792
+              ],
+              [
+                -71.74952,
+                42.25752
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "7YCYS",
+          "gnisidlabel": null,
+          "levelpath": 5928010,
+          "hydrosequence": 5928010,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LI9QF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73484,
+                42.25433
+              ],
+              [
+                -71.73519,
+                42.25451
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "85SOA",
+          "gnisidlabel": null,
+          "levelpath": 159685,
+          "hydrosequence": 554921,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KC70R"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.7768,
+                42.27632
+              ],
+              [
+                -71.77675,
+                42.27652
+              ],
+              [
+                -71.77658,
+                42.27672
+              ],
+              [
+                -71.77669,
+                42.27683
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "8HTLL",
+          "gnisidlabel": null,
+          "levelpath": 6083315,
+          "hydrosequence": 6083315,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75411,
+                42.28279
+              ],
+              [
+                -71.75412,
+                42.28275
+              ],
+              [
+                -71.75425,
+                42.28265
+              ],
+              [
+                -71.7546,
+                42.28248
+              ],
+              [
+                -71.75521,
+                42.28227
+              ],
+              [
+                -71.75589,
+                42.28213
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "8RK4Q",
+          "gnisidlabel": null,
+          "levelpath": 6044742,
+          "hydrosequence": 6083319,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LASTL"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.72271,
+                42.24916
+              ],
+              [
+                -71.72276,
+                42.24934
+              ],
+              [
+                -71.72275,
+                42.24957
+              ],
+              [
+                -71.72283,
+                42.24963
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "8WFIK",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 6025112,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LGUXK"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73675,
+                42.25829
+              ],
+              [
+                -71.73657,
+                42.25828
+              ],
+              [
+                -71.73647,
+                42.25815
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "919L7",
+          "gnisidlabel": null,
+          "levelpath": 5908571,
+          "hydrosequence": 5928009,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.74547,
+                42.25311
+              ],
+              [
+                -71.7445,
+                42.25299
+              ],
+              [
+                -71.74432,
+                42.253
+              ],
+              [
+                -71.74248,
+                42.25399
+              ],
+              [
+                -71.74206,
+                42.25415
+              ],
+              [
+                -71.74184,
+                42.25417
+              ],
+              [
+                -71.74173,
+                42.2541
+              ],
+              [
+                -71.74165,
+                42.25399
+              ],
+              [
+                -71.74125,
+                42.25296
+              ],
+              [
+                -71.74102,
+                42.25262
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9FVDP",
+          "gnisidlabel": null,
+          "levelpath": 6005574,
+          "hydrosequence": 6025111,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KRIBF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.72294,
+                42.2501
+              ],
+              [
+                -71.72303,
+                42.25017
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9FWD2",
+          "gnisidlabel": null,
+          "levelpath": 6005574,
+          "hydrosequence": 6083320,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98KL"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.72222,
+                42.25106
+              ],
+              [
+                -71.72215,
+                42.25094
+              ],
+              [
+                -71.72215,
+                42.25078
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9KQVM",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 6408253,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "MFI61"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73187,
+                42.27219
+              ],
+              [
+                -71.73181,
+                42.27231
+              ],
+              [
+                -71.73191,
+                42.27248
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9PLSW",
+          "gnisidlabel": "Coal Mine Brook",
+          "levelpath": 6121685,
+          "hydrosequence": 6121685,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75821,
+                42.29062
+              ],
+              [
+                -71.75705,
+                42.29046
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9PLT6",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6044738,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75549,
+                42.27355
+              ],
+              [
+                -71.75524,
+                42.27301
+              ],
+              [
+                -71.75519,
+                42.27279
+              ],
+              [
+                -71.75519,
+                42.27256
+              ],
+              [
+                -71.75524,
+                42.27233
+              ],
+              [
+                -71.75533,
+                42.27217
+              ],
+              [
+                -71.75574,
+                42.27182
+              ],
+              [
+                -71.75576,
+                42.27165
+              ],
+              [
+                -71.75571,
+                42.27144
+              ],
+              [
+                -71.75539,
+                42.27078
+              ],
+              [
+                -71.7552,
+                42.27061
+              ],
+              [
+                -71.75462,
+                42.26972
+              ],
+              [
+                -71.75435,
+                42.26942
+              ],
+              [
+                -71.75427,
+                42.26911
+              ],
+              [
+                -71.75371,
+                42.26806
+              ],
+              [
+                -71.75356,
+                42.26753
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "9ZBDM",
+          "gnisidlabel": null,
+          "levelpath": 6044737,
+          "hydrosequence": 6217817,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JBGB6"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.77511,
+                42.26141
+              ],
+              [
+                -71.77487,
+                42.2614
+              ],
+              [
+                -71.77464,
+                42.2613
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "A47IG",
+          "gnisidlabel": null,
+          "levelpath": 6083315,
+          "hydrosequence": 6198703,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KOUE8"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75107,
+                42.28524
+              ],
+              [
+                -71.75121,
+                42.28516
+              ],
+              [
+                -71.75116,
+                42.28503
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "AIRSA",
+          "gnisidlabel": null,
+          "levelpath": 6044739,
+          "hydrosequence": 6083318,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98WJ"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.74446,
+                42.26948
+              ],
+              [
+                -71.74575,
+                42.26883
+              ],
+              [
+                -71.74625,
+                42.26834
+              ],
+              [
+                -71.74695,
+                42.26846
+              ],
+              [
+                -71.74796,
+                42.26834
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BC0AG",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 6198710,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KILRQ"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73176,
+                42.26309
+              ],
+              [
+                -71.73199,
+                42.26284
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BGTB2",
+          "gnisidlabel": null,
+          "levelpath": 6121707,
+          "hydrosequence": 6141073,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "MB0BO"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.78288,
+                42.27617
+              ],
+              [
+                -71.78319,
+                42.27648
+              ],
+              [
+                -71.78329,
+                42.27679
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BLOEL",
+          "gnisidlabel": null,
+          "levelpath": 6044739,
+          "hydrosequence": 6044739,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75219,
+                42.26775
+              ],
+              [
+                -71.75356,
+                42.26753
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BQITD",
+          "gnisidlabel": null,
+          "levelpath": 6044742,
+          "hydrosequence": 6044742,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KRIBF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.72292,
+                42.24999
+              ],
+              [
+                -71.72297,
+                42.25006
+              ],
+              [
+                -71.72294,
+                42.2501
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "BQJYJ",
+          "gnisidlabel": null,
+          "levelpath": 6044739,
+          "hydrosequence": 6121688,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "MS5RM"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.74391,
+                42.27168
+              ],
+              [
+                -71.74381,
+                42.27163
+              ],
+              [
+                -71.7437,
+                42.27147
+              ],
+              [
+                -71.74372,
+                42.27124
+              ],
+              [
+                -71.74366,
+                42.27103
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "COL3I",
+          "gnisidlabel": null,
+          "levelpath": 6102512,
+          "hydrosequence": 6121683,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JI2OC"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.7648,
+                42.26491
+              ],
+              [
+                -71.76469,
+                42.26437
+              ],
+              [
+                -71.76474,
+                42.26425
+              ],
+              [
+                -71.7649,
+                42.26406
+              ],
+              [
+                -71.76496,
+                42.26388
+              ],
+              [
+                -71.76498,
+                42.26365
+              ],
+              [
+                -71.76493,
+                42.26339
+              ],
+              [
+                -71.76505,
+                42.26323
+              ],
+              [
+                -71.76496,
+                42.26311
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "CYB6X",
+          "gnisidlabel": null,
+          "levelpath": 6083339,
+          "hydrosequence": 6160505,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "J4L6U"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.77786,
+                42.28616
+              ],
+              [
+                -71.7778,
+                42.28592
+              ],
+              [
+                -71.77784,
+                42.28585
+              ],
+              [
+                -71.77791,
+                42.28579
+              ],
+              [
+                -71.77829,
+                42.28562
+              ],
+              [
+                -71.77862,
+                42.28538
+              ],
+              [
+                -71.77916,
+                42.28532
+              ],
+              [
+                -71.77977,
+                42.28511
+              ],
+              [
+                -71.78002,
+                42.28492
+              ],
+              [
+                -71.78045,
+                42.28442
+              ],
+              [
+                -71.78066,
+                42.28433
+              ],
+              [
+                -71.78108,
+                42.28428
+              ],
+              [
+                -71.78128,
+                42.28419
+              ],
+              [
+                -71.78195,
+                42.2838
+              ],
+              [
+                -71.78286,
+                42.28319
+              ],
+              [
+                -71.78325,
+                42.28285
+              ],
+              [
+                -71.7835,
+                42.28244
+              ],
+              [
+                -71.78391,
+                42.28205
+              ],
+              [
+                -71.78397,
+                42.28193
+              ],
+              [
+                -71.78398,
+                42.28163
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "D82YP",
+          "gnisidlabel": "Meadow Brook",
+          "levelpath": 5849521,
+          "hydrosequence": 5928011,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LI9QF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73485,
+                42.25543
+              ],
+              [
+                -71.73487,
+                42.25498
+              ],
+              [
+                -71.73504,
+                42.25485
+              ],
+              [
+                -71.73519,
+                42.25451
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "DHS5H",
+          "gnisidlabel": null,
+          "levelpath": 6141051,
+          "hydrosequence": 6141051,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98V2"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73858,
+                42.28369
+              ],
+              [
+                -71.73891,
+                42.28383
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "DRGOH",
+          "gnisidlabel": null,
+          "levelpath": 6083315,
+          "hydrosequence": 6121684,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KUK5E"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75377,
+                42.2832
+              ],
+              [
+                -71.75402,
+                42.283
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "E62W5",
+          "gnisidlabel": null,
+          "levelpath": 6005574,
+          "hydrosequence": 6044743,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KRIBF"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.72284,
+                42.25019
+              ],
+              [
+                -71.72285,
+                42.25015
+              ],
+              [
+                -71.72294,
+                42.2501
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "EKOLK",
+          "gnisidlabel": null,
+          "levelpath": 6141051,
+          "hydrosequence": 6179666,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JCVF7"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73416,
+                42.28462
+              ],
+              [
+                -71.7343,
+                42.28469
+              ],
+              [
+                -71.73445,
+                42.28459
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "EKOQH",
+          "gnisidlabel": null,
+          "levelpath": 6025108,
+          "hydrosequence": 6025108,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75195,
+                42.25744
+              ],
+              [
+                -71.75096,
+                42.25746
+              ],
+              [
+                -71.75049,
+                42.25792
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "EWY9",
+          "gnisidlabel": null,
+          "levelpath": 6083315,
+          "hydrosequence": 6275075,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I9729"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.7504,
+                42.28747
+              ],
+              [
+                -71.75045,
+                42.28723
+              ],
+              [
+                -71.75042,
+                42.28686
+              ],
+              [
+                -71.75032,
+                42.28675
+              ],
+              [
+                -71.74997,
+                42.2865
+              ],
+              [
+                -71.74995,
+                42.2863
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "EZATY",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 5986230,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.74952,
+                42.25752
+              ],
+              [
+                -71.74916,
+                42.25738
+              ],
+              [
+                -71.74817,
+                42.25711
+              ],
+              [
+                -71.74812,
+                42.25692
+              ],
+              [
+                -71.74689,
+                42.25644
+              ],
+              [
+                -71.7463,
+                42.25605
+              ],
+              [
+                -71.74572,
+                42.25581
+              ],
+              [
+                -71.74499,
+                42.25534
+              ],
+              [
+                -71.74556,
+                42.25449
+              ],
+              [
+                -71.74572,
+                42.25411
+              ],
+              [
+                -71.74578,
+                42.2538
+              ],
+              [
+                -71.74547,
+                42.25311
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "FDXLZ",
+          "gnisidlabel": "West Brook",
+          "levelpath": 6064083,
+          "hydrosequence": 6141052,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98V2"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.73838,
+                42.2854
+              ],
+              [
+                -71.73837,
+                42.28518
+              ],
+              [
+                -71.73843,
+                42.2851
+              ],
+              [
+                -71.7383,
+                42.28484
+              ],
+              [
+                -71.73831,
+                42.28475
+              ],
+              [
+                -71.73849,
+                42.28457
+              ],
+              [
+                -71.73867,
+                42.28445
+              ],
+              [
+                -71.73873,
+                42.28414
+              ],
+              [
+                -71.73891,
+                42.28383
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "FQ7EQ",
+          "gnisidlabel": null,
+          "levelpath": 159685,
+          "hydrosequence": 159685,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "KC70Q"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.77707,
+                42.27794
+              ],
+              [
+                -71.77691,
+                42.27816
+              ],
+              [
+                -71.7769,
+                42.2782
+              ],
+              [
+                -71.77694,
+                42.27829
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "FSHVO",
+          "gnisidlabel": null,
+          "levelpath": 6083315,
+          "hydrosequence": 6160475,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "M6VZX"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.7522,
+                42.28351
+              ],
+              [
+                -71.75217,
+                42.28342
+              ],
+              [
+                -71.75223,
+                42.28341
+              ],
+              [
+                -71.75334,
+                42.28333
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "FXDPR",
+          "gnisidlabel": "West Brook",
+          "levelpath": 6064083,
+          "hydrosequence": 6064083,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75457,
+                42.27399
+              ],
+              [
+                -71.75549,
+                42.27355
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "GQJMZ",
+          "gnisidlabel": null,
+          "levelpath": 6083315,
+          "hydrosequence": 6237038,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "LLN7O"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75001,
+                42.28615
+              ],
+              [
+                -71.75005,
+                42.28607
+              ],
+              [
+                -71.75043,
+                42.28579
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "H57MF",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6121686,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75423,
+                42.29772
+              ],
+              [
+                -71.75484,
+                42.29742
+              ],
+              [
+                -71.75487,
+                42.29734
+              ],
+              [
+                -71.75492,
+                42.29684
+              ],
+              [
+                -71.75501,
+                42.29667
+              ],
+              [
+                -71.75518,
+                42.29648
+              ],
+              [
+                -71.75545,
+                42.29638
+              ],
+              [
+                -71.75577,
+                42.29617
+              ],
+              [
+                -71.75649,
+                42.29535
+              ],
+              [
+                -71.75686,
+                42.29511
+              ],
+              [
+                -71.75707,
+                42.29503
+              ],
+              [
+                -71.75715,
+                42.29491
+              ],
+              [
+                -71.75723,
+                42.29423
+              ],
+              [
+                -71.75718,
+                42.29374
+              ],
+              [
+                -71.75729,
+                42.29307
+              ],
+              [
+                -71.75732,
+                42.29266
+              ],
+              [
+                -71.75726,
+                42.29235
+              ],
+              [
+                -71.75699,
+                42.29199
+              ],
+              [
+                -71.75695,
+                42.29186
+              ],
+              [
+                -71.75695,
+                42.29169
+              ],
+              [
+                -71.75704,
+                42.29128
+              ],
+              [
+                -71.75705,
+                42.29046
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "HJV8N",
+          "gnisidlabel": null,
+          "levelpath": 6179663,
+          "hydrosequence": 6256167,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I971P"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.78693,
+                42.29162
+              ],
+              [
+                -71.78556,
+                42.29189
+              ],
+              [
+                -71.78486,
+                42.29192
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "HJV8Q",
+          "gnisidlabel": null,
+          "levelpath": 6179663,
+          "hydrosequence": 6217819,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "MV9J0"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.78393,
+                42.29195
+              ],
+              [
+                -71.7838,
+                42.29187
+              ],
+              [
+                -71.78366,
+                42.29186
+              ],
+              [
+                -71.7835,
+                42.2919
+              ],
+              [
+                -71.78342,
+                42.29202
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "HJVAA",
+          "gnisidlabel": null,
+          "levelpath": 6102515,
+          "hydrosequence": 6102515,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75531,
+                42.28535
+              ],
+              [
+                -71.75617,
+                42.28511
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "HJVAB",
+          "gnisidlabel": "Quinsigamond River",
+          "levelpath": 5253277,
+          "hydrosequence": 6083316,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "JDF31"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.75617,
+                42.28511
+              ],
+              [
+                -71.75609,
+                42.2849
+              ],
+              [
+                -71.75607,
+                42.28463
+              ],
+              [
+                -71.75596,
+                42.28442
+              ],
+              [
+                -71.75594,
+                42.28424
+              ],
+              [
+                -71.75594,
+                42.28379
+              ],
+              [
+                -71.75602,
+                42.28307
+              ],
+              [
+                -71.75589,
+                42.28213
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "id3dhp": "OMIN",
+          "gnisidlabel": null,
+          "levelpath": 6044737,
+          "hydrosequence": 6179659,
+          "flowdirection": 1,
+          "waterbodyid3dhp": "I98M1"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                -71.77275,
+                42.26098
+              ],
+              [
+                -71.77247,
+                42.26089
+              ],
+              [
+                -71.77238,
+                42.26096
+              ]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

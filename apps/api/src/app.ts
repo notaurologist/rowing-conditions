@@ -1,9 +1,9 @@
 import { zValidator } from '@hono/zod-validator';
-import { type ConditionsResponse, GaugeRef } from '@rowing/core';
+import { type ConditionsResponse, GaugeRef, type RiverShape } from '@rowing/core';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import type { SourceError } from './adapters/http.ts';
+import type { SourceError, SourceResult } from './adapters/http.ts';
 import type { FlowSource } from './adapters/types.ts';
 import type { PendingWrites } from './db/pendingWrites.ts';
 import type { ConditionsInput } from './services/conditions.ts';
@@ -13,6 +13,7 @@ import type { SearchPlaces } from './services/places.ts';
 export interface AppDeps {
   usgs: FlowSource;
   conditions: (input: ConditionsInput) => Promise<ConditionsResponse>;
+  river?: (at: { lat: number; lon: number }) => Promise<SourceResult<RiverShape | null>>;
   searchPlaces?: SearchPlaces; // absent when place search is turned off (GEOCODING_ENABLED=false)
   errorLog?: Pick<ErrorLog, 'record'>; // absent in tests that don't need it
   settleWrites?: PendingWrites['settle']; // awaited before each response
@@ -63,6 +64,8 @@ const ConditionsQuery = z.object({
     .optional(),
 });
 
+const RiverQuery = z.object({ lat: decimal(-90, 90), lon: decimal(-180, 180) });
+
 const NwpsRef = z.string().regex(/^nwps:[A-Za-z0-9]{1,10}$/, 'Expected nwps:<id>');
 
 const PlaceQuery = z.object({ q: z.string().trim().min(2).max(200) });
@@ -109,6 +112,16 @@ export function createApp(deps: AppDeps) {
           ...(flowGaugeRefs?.length ? { flowGaugeRefs } : {}),
         });
         return c.json(response, 200);
+      })
+
+      // The river's shape around a location, for the map under the chart. Apart from /conditions, so
+      // nothing else waits for it. `river` is null where no usable shape is mapped.
+      .get('/river', zValidator('query', RiverQuery), async (c) => {
+        const result = await deps.river?.(c.req.valid('query'));
+        if (result && !result.ok) return c.json(upstreamError(result.error), 502);
+        // A shape rarely changes, so the browser keeps it for a week. Private: the URL has a location.
+        c.header('Cache-Control', 'private, max-age=604800');
+        return c.json({ river: result?.data ?? null }, 200);
       })
 
       // Archives a gauge's current forecast. It takes nothing from the client but the gauge, and

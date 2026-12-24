@@ -2,6 +2,7 @@ import type {
   Alert,
   ForecastPoint,
   Gauge,
+  LonLat,
   Metric,
   NearbyGauge,
   Place,
@@ -70,4 +71,23 @@ export interface WeatherSource {
 // Finds places by name, for picking a location (Nominatim). Methods never throw.
 export interface Geocoder {
   search(query: string): Promise<SourceResult<Place[]>>;
+}
+
+export interface MappedWater {
+  // Lines through mapped water, each drawn downstream. Those of one river share `river`, and
+  // `order` falls going downstream.
+  flowlines: {
+    river: number;
+    order: number;
+    name: string | null; // the official name, when it has one
+    waterId: string | null; // the area of water it runs through
+    points: LonLat[];
+  }[];
+  // Areas of water. A ring inside another is an island.
+  waters: { id: string; kind: 'river' | 'lake'; name: string | null; rings: LonLat[][] }[];
+}
+
+// A source of the shapes of rivers and lakes (USGS 3DHP in the US). Methods never throw.
+export interface RiverMapSource {
+  getWater(lat: number, lon: number, radiusKm: number): Promise<SourceResult<MappedWater>>;
 }

@@ -19,6 +19,7 @@ import {
   pointsUrl,
   stationsUrl,
 } from '../src/adapters/nws/requests.ts';
+import { flowlinesUrl, waterbodiesUrl } from '../src/adapters/threedhp/requests.ts';
 import {
   historyUrl,
   latestReadingsUrl,
@@ -32,6 +33,10 @@ import { recordFixture, type Trim } from './recorder.ts';
 const MONTAGUE = 'USGS-01170500'; // Connecticut River at Montague City, MA: no water temperature
 const NORTHFIELD = 'USGS-01161280'; // Connecticut River near Northfield, MA: reports water temperature
 const ICE_GAUGE = 'USGS-15743850'; // Alaska; reported ICE with a null flow value on 2026-10-25
+
+const OKLAHOMA_RIVER = { lat: 35.454, lon: -97.5 }; // Oklahoma City: a dammed river, saved 400 m off it
+const QUINSIGAMOND = { lat: 42.275, lon: -71.756 }; // Worcester, MA: a long, narrow lake
+const RIVER_RADIUS_KM = 3.1;
 
 const now = new Date();
 now.setUTCMinutes(0, 0, 0);
@@ -64,6 +69,11 @@ const fixtures: Record<string, string> = {
     sixHoursAgo.toISOString(),
     now.toISOString(),
   ),
+  // River shapes at well-known rowing places, with the radius the app asks for.
+  '3dhp/flowlines-oklahoma-river': flowlinesUrl(OKLAHOMA_RIVER, RIVER_RADIUS_KM),
+  '3dhp/waterbodies-oklahoma-river': waterbodiesUrl(OKLAHOMA_RIVER, RIVER_RADIUS_KM),
+  '3dhp/flowlines-quinsigamond': flowlinesUrl(QUINSIGAMOND, RIVER_RADIUS_KM),
+  '3dhp/waterbodies-quinsigamond': waterbodiesUrl(QUINSIGAMOND, RIVER_RADIUS_KM),
   'nominatim/search-turners-falls': searchUrl('Turners Falls'),
   'nominatim/search-no-results': searchUrl('qqzzxx no such place'),
   // Backtesting sources (decision 0019), for fixed past dates so re-recording gives the same data.

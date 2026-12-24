@@ -33,6 +33,8 @@ A sum of air and water temperature in °F, compared against a minimum. Common va
 
 Speed, gusts, and direction. Clubs commonly cap wind for small boats (15 mph appears in multiple policies). [7][8] Direction matters on rivers: wind blowing against the current makes water rougher, and at least one club caps sustained wind in that direction specifically. [10] British Rowing notes wind adds to flow risk. [4][11]
 
+The river map names the wind by its angle off the bow: **headwind** up to 30°, **cross-headwind** to 60°, **crosswind** to 120°, **cross-tailwind** to 150°, then **tailwind** (decision 0041). These cutoffs are the app's own, not a published standard, and never affect whether an hour is within limits.
+
 ### Flow (discharge) and gauge height
 
 The main river hazard. Fast water increases turbulence (often below the surface), makes hazards like bridges, trees and moored boats more dangerous, and makes steering harder. [11][12] Clubs tie flow limits to a specific named gauge, not just "the river." [8][10] Trend matters too: flow can change during a day. [13]
@@ -206,6 +208,7 @@ Details belong in `DATA_SOURCES.md`.
 
 - **US:** USGS Water Data APIs, v1 at `api.waterdata.usgs.gov/ogcapi/v1` (flow, gauge height, some water temperature), and the National Weather Service API (forecasts, alerts). Do not use the legacy WaterServices APIs (`waterservices.usgs.gov`): USGS is decommissioning them, with degradation starting November 2026 and full retirement in early 2027. [18]
 - **US flow forecasts:** NOAA National Water Prediction Service (NWPS) API, observed and forecast stage and flow for NWS forecast points. Forecasts exist only for some gauges. [20]
+- **River shapes:** USGS 3D Hydrography Program (3DHP), for the river map only.
 - **Not used:** Weather Underground, which some clubs point members to. The National Weather Service API covers the same forecast data for free.
 - **UK:** Environment Agency flood monitoring API (flow, river status), referenced by Thames clubs. [13]
 - **Global fallback:** Open-Meteo for weather, and its Global Flood API for modeled river discharge from GloFAS. That data is daily, modeled, and at about 5 km resolution, so it can pick the wrong river. Useful for trends, not a substitute for a gauge. [16]

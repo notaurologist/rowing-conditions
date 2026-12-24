@@ -1,4 +1,4 @@
-import { type RuleSet, type SavedLocation, toInternal } from '@rowing/core';
+import { type RiverShape, type RuleSet, type SavedLocation, toInternal } from '@rowing/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import montague from '../../../test/fixtures/conditions-montague.json' with { type: 'json' };
@@ -51,6 +51,7 @@ function render(
   ruleSet: RuleSet | null = clubA,
   conditions = structuredClone(montague) as Conditions,
   at: SavedLocation = location,
+  river?: RiverShape | null | 'loading',
 ) {
   const html = renderToStaticMarkup(
     <TimelineSection
@@ -59,6 +60,7 @@ function render(
       evaluated={evaluateLocation(conditions, at, ruleSet ?? undefined, NOW)}
       units="us"
       now={NOW}
+      {...(river === undefined ? {} : { river })}
     />,
   );
   return {
@@ -334,5 +336,62 @@ describe('TimelineSection set-aside flow forecast (#144)', () => {
     expect(html).toContain('day-bar-probablyWithin');
     expect(html).not.toContain('mg-line-set-aside');
     expect(`${html} ${text}`).not.toMatch(/match (the )?gauge/);
+  });
+});
+
+describe('the map under the chart', () => {
+  // A river running south, past the location's east side.
+  const river: RiverShape = {
+    kind: 'river',
+    name: 'Test River',
+    widthM: 100,
+    water: [
+      [
+        [
+          [-72.546, 42.62],
+          [-72.544, 42.62],
+          [-72.544, 42.58],
+          [-72.546, 42.58],
+        ],
+      ],
+    ],
+    line: [
+      [-72.545, 42.62],
+      [-72.545, 42.58],
+    ],
+  };
+
+  it('shows the boat on the river, with a name and a value', () => {
+    const { html, text } = render(clubA, undefined, location, river);
+    expect(text).toMatch(/(Cross-)?(head|tail)wind here|Crosswind here/i);
+    expect(text).toContain('Rowing upriver');
+    expect(html).toContain('aria-label="Boat on Test River"');
+    expect(html).toMatch(/aria-valuetext="Beside Turners Falls\. [^"]+ here"/);
+    expect(text).toContain('One forecast wind for the whole map');
+    expect(html).not.toContain('wind-map');
+  });
+
+  it('says the wind is unknown, and draws no arrows, without a wind forecast', () => {
+    const conditions = structuredClone(montague) as Conditions;
+    for (const point of conditions.forecast) {
+      point.values.windSpeed = null;
+      point.values.windGust = null;
+    }
+    const { html, text } = render(clubA, conditions, location, river);
+    expect(text).toContain('Wind unknown');
+    expect(text).toContain('no forecast');
+    expect(html).not.toMatch(/river-arrow|river-blow/);
+  });
+
+  it('keeps the wind map where there is no river shape, and says nothing of a river', () => {
+    const { html, text } = render(clubA, undefined, location, null);
+    expect(html).toContain('wind-map');
+    expect(text).not.toMatch(/upriver|Boat on/);
+  });
+
+  it('holds the place while the shape loads', () => {
+    const { html, text } = render(clubA, undefined, location, 'loading');
+    expect(text).toContain('Loading map');
+    expect(html).not.toContain('wind-map');
   });
 });

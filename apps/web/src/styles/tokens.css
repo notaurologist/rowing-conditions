@@ -10,6 +10,7 @@
  *   problem                             errors, warnings and destructive actions, always in words
  *   day-*                               the day bars, by status, with their edges and words
  *   <row>, <row>-night, <row>-line      each reading's band, its shade at night, its marks
+ *   map-*, boat                         the river map: land, water, its edge, the wind at the boat
  *
  * Text on every band, day and night, has a contrast of at least 4.5, and lines at least 3, in
  * both themes. Check them again when a value changes.
@@ -72,6 +73,14 @@
   --rain: #cbe6e5;
   --rain-night: #c2dfdf;
   --rain-line: #115d65;
+
+  --map-land: #ebe7df; /* the river map */
+  --map-water: #699cd4;
+  --map-edge: #154d8c;
+  --map-wind: #1e2130; /* the wind at the boat, and its outline */
+  --map-wind-outline: #f7f8fb;
+  --boat: #f3f1e8; /* the same in both themes */
+  --boat-line: #0a1522;
 
   --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* The headline and big numbers. Only weight 600 is included. */
@@ -159,5 +168,11 @@
     --rain: #1b5959;
     --rain-night: #184f4f;
     --rain-line: #99d4d3;
+
+    --map-land: #323548;
+    --map-water: #4071a7;
+    --map-edge: #a2cbfa;
+    --map-wind: #f4d576;
+    --map-wind-outline: #25293b;
   }
 }

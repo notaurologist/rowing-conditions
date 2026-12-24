@@ -1,4 +1,4 @@
-import type { ConditionsResponse, Gauge, NearbyGauge, Reading } from '@rowing/core';
+import type { ConditionsResponse, Gauge, NearbyGauge, Reading, RiverShape } from '@rowing/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { SourceResult } from './adapters/http.ts';
 import type { FlowSource } from './adapters/types.ts';
@@ -372,5 +372,45 @@ describe('errors', () => {
     release();
     await pending;
     expect(responded).toBe(true);
+  });
+});
+
+describe('GET /river', () => {
+  const shape: RiverShape = {
+    kind: 'river',
+    name: 'Test River',
+    widthM: 90,
+    water: [],
+    line: [
+      [-72.5, 42.6],
+      [-72.5, 42.5],
+    ],
+  };
+  const river = (answer: SourceResult<RiverShape | null>) =>
+    createApp({
+      usgs: fakeUsgs(),
+      conditions: fakeConditions(),
+      river: async () => answer,
+    }).request('/river?lat=42.6&lon=-72.5');
+
+  it('returns the shape, for the browser to keep', async () => {
+    const res = await river(ok(shape));
+    expect(await res.json()).toEqual({ river: shape });
+    expect(res.headers.get('Cache-Control')).toBe('private, max-age=604800');
+  });
+
+  it('returns null where none is mapped', async () => {
+    const res = await river(ok(null));
+    expect([res.status, await res.json()]).toEqual([200, { river: null }]);
+  });
+
+  it('answers 502 when the source fails, and nothing is kept', async () => {
+    const res = await river(failed);
+    expect(res.status).toBe(502);
+    expect(res.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('answers 400 without a location', async () => {
+    expect((await request('/river?lat=42.6')).status).toBe(400);
   });
 });
