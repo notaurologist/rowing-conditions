@@ -45,8 +45,9 @@ export function getStageFlow(
 
 // Finishes keeping a forecast that a slow database hadn't saved when its response went out
 // (#166). It takes the forecast from wherever it now is: this instance's memory, the cache, or
-// NWPS. Saving one that's already kept changes nothing.
-export async function saveForecast(deps: StageFlowDeps, lid: string): Promise<void> {
+// NWPS. Saving one that's already kept changes nothing. False when NWPS couldn't be reached.
+export async function saveForecast(deps: StageFlowDeps, lid: string): Promise<boolean> {
   const result = await getStageFlow(deps, lid, { waitForCache: true });
   if (result.status !== 'error') await keep(deps.archive, lid, result.data);
+  return result.status === 'ok';
 }

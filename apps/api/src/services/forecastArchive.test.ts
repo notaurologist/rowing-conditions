@@ -77,16 +77,16 @@ describe('createForecastArchive (#81)', () => {
     ]);
   });
 
-  it('deletes forecasts issued more than 90 days ago when recording, at most once an hour', async () => {
+  it('deletes forecasts issued more than 400 days ago when recording, at most once an hour', async () => {
     const { archive, client, count, tick } = await setup();
-    const old = new Date(Date.now() - 91 * DAY).toISOString();
+    const old = new Date(Date.now() - 401 * DAY).toISOString();
     await client.query(
       `insert into forecast_archive (source, ref, issued_at, points) values ('nwps', 'MNTM3', $1, '[]')`,
       [old],
     );
-    const recent = new Date(Date.now() - 89 * DAY).toISOString();
+    const recent = new Date(Date.now() - 399 * DAY).toISOString();
     await archive.record('MNTM3', recent, points(recent, 90));
-    expect(await count()).toBe(1); // the old one went; the 89-day-old one stays
+    expect(await count()).toBe(1); // the old one went; the 399-day-old one stays
 
     await client.query(
       `insert into forecast_archive (source, ref, issued_at, points) values ('nwps', 'NFDM3', $1, '[]')`,

@@ -487,7 +487,7 @@ Adapter rules:
 
 ### Caching
 
-Fetch on demand, cache in Postgres. No scheduled jobs in the MVP.
+Fetch on demand, cache in Postgres. One scheduled job a day saves flow forecasts for later comparison (decision 0033); nothing the app shows depends on it.
 
 - Cache key: source plus request identity (for example `usgs:latest:USGS-01170500`, `nws:forecast:BOX/64,56`).
 - **TTL per source type** (starting points, tune later; `cacheTtlMs`):
@@ -523,7 +523,7 @@ MVP tables:
 - `source_cache`: `key` (pk), `payload` (jsonb, normalized data), `fetched_at`, `expires_at`.
 - `request_gates`: `name` (pk, e.g. `nominatim`), `last_start` (the latest reserved start time). One row per rate-limited service.
 - `error_events`: `id`, `occurred_at`, `level` (`warn` or `error`), `message`, `details` (jsonb), `route`. Kept 30 days. See Error logging.
-- `forecast_archive`: `source` (`nwps`), `ref` (the NWPS gauge), `issued_at`, `recorded_at`, `points` (jsonb, the hourly forecast as the adapter returned it). One row per gauge and issue time. Written when the app fetches a new NWPS forecast, kept 90 days and pruned on write, at most once an hour (`createForecastArchive`, #81). If a slow database hasn't saved it when the response goes out, the response names the gauge in an `Unsaved-Forecast` header and the web app asks `POST /forecasts/:ref` in the background to finish the save (`saveForecast` in `services/stageFlow.ts`, #166). NWPS serves only its current forecast, so this is the only way to compare a forecast with what was measured later. Fetching is on demand, so only forecasts fetched while someone viewed a location are kept.
+- `forecast_archive`: `source` (`nwps`), `ref` (the NWPS gauge), `issued_at`, `recorded_at`, `points` (jsonb, the hourly forecast as the adapter returned it). One row per gauge and issue time. Written when the app fetches a new NWPS forecast, kept 400 days and pruned on write, at most once an hour (`createForecastArchive`, #81). If a slow database hasn't saved it when the response goes out, the response names the gauge in an `Unsaved-Forecast` header and the web app asks `POST /forecasts/:ref` in the background to finish the save (`saveForecast` in `services/stageFlow.ts`, #166). NWPS serves only its current forecast, so this is the only way to compare a forecast with what was measured later. Besides the forecasts fetched while someone views a location, a daily job fetches those of the gauges in use (`services/dailyForecasts.ts`, decision 0033).
 - `gauges`: `ref` (pk, e.g. `usgs:USGS-01170500`, `nwps:MNTM3`), `source`, `name`, `lat`, `lon`, `metrics` (text[]), `has_flow_forecast` (bool), `linked_ref` (the matching gauge in the other source, when known), `updated_at`. Populated lazily from nearby searches.
 
 Migrations via `drizzle-kit`, committed to the repo:
@@ -711,7 +711,8 @@ Test files sit next to the code they test as `*.test.ts` or `*.test.tsx`. `pnpm 
 
 Decision 0017: one Vercel project (Hobby plan) with the web build at `/` and the API as Vercel Functions at `/api/*`, and Postgres 18 on Neon's free plan.
 
-- **Project config:** `vercel.json` defines two services. `web` builds `apps/web` with Vite and serves `dist`. `api` runs `apps/api/src/vercel.mjs` as Vercel Functions. Requests to `/api/*` go to `api`, and everything else to `web`, so the browser sees one origin and the API needs no CORS.
+- **Project config:** `vercel.json` defines three services. `web` builds `apps/web` with Vite and serves `dist`. `api` runs `apps/api/src/vercel.mjs` as Vercel Functions. Requests to `/api/*` go to `api`, and everything else to `web`, so the browser sees one origin and the API needs no CORS.
+- **Daily job:** the `jobs` service runs `apps/api/src/dailyForecasts.mjs`. Its `schedule/v1beta` trigger makes it private: it has no address, and only Vercel's scheduler calls it, daily between 18:00 and 18:15 UTC (`schedules` in `vercel.json`). It answers 500 if any forecast was missed, which shows in the schedule's history in Vercel, and the reason is in `error_events`. Vercel doesn't retry it, and preview deployments don't run it.
 - **Entry points:** `apps/api/src/bootstrap.ts` builds the app. `index.ts` serves it with `@hono/node-server` for local development. `vercel.ts` exports it for Vercel, mounted under `/api` because Vercel passes the prefix through (the Vite dev proxy strips it). Vercel's entry point is `vercel.mjs`, which only re-exports `vercel.ts`. Vercel's builder type-checks a `.ts` entry point with the project's TypeScript through its JavaScript API, which TypeScript 7 doesn't have, so a `.ts` entry fails the build. Type checking runs in CI and the pre-push check instead.
 - **Configuration:** both entry points validate the environment the same way and log each problem by variable name, never its value. Locally the process exits. On Vercel the function fails to start, so it serves nothing.
 - **Database connection:** the deployed API uses Neon's pooled connection string (the host with `-pooler`), with prepared statements off and at most 5 connections per function instance (`POOLED_CONNECTION` in `bootstrap.ts`). Create the Neon project in AWS `us-east-1`, near Vercel's default function region (Washington, D.C.).

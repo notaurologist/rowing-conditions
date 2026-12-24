@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDeployedApp, loadConfigOrReport } from './bootstrap.ts';
+import { createDailyForecastJob, createDeployedApp, loadConfigOrReport } from './bootstrap.ts';
 
 const valid = {
   DATABASE_URL: 'postgres://rowing:secret-password@localhost:5432/rowing',
@@ -32,6 +32,17 @@ describe('createDeployedApp', () => {
     expect(logged).toContain('DATABASE_URL');
     expect(logged).toContain('.env.example');
     expect(logged).not.toContain('secret-password');
+  });
+});
+
+describe('createDailyForecastJob', () => {
+  it('answers 500 when the database cannot be reached, so the failure shows in Vercel', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const job = createDailyForecastJob({ ...valid, DATABASE_URL: 'postgres://a:b@127.0.0.1:1/x' });
+    const res = await job.request('/', { method: 'POST' });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'could not list gauges' });
   });
 });
 

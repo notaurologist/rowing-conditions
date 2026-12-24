@@ -10,6 +10,7 @@ import { type Config, loadConfig } from './config.ts';
 import { type ConnectionOptions, createDatabase } from './db/client.ts';
 import { createPendingWrites } from './db/pendingWrites.ts';
 import { getConditions } from './services/conditions.ts';
+import { saveDailyForecasts } from './services/dailyForecasts.ts';
 import { createErrorLog } from './services/errorLog.ts';
 import { createForecastArchive } from './services/forecastArchive.ts';
 import { createPlaceSearch } from './services/places.ts';
@@ -30,21 +31,31 @@ export function loadConfigOrReport(env: Record<string, string | undefined>): Con
   }
 }
 
-// The API with its real adapters, cache, and database.
-export function createApi(config: Config, connection: ConnectionOptions = {}) {
+// What the API and the daily job share: the database, NWPS, and keeping its forecasts.
+function createForecastSaving(config: Config, connection: ConnectionOptions, graceMs?: number) {
   const { db } = createDatabase(config.databaseUrl, connection);
-  const writes = createPendingWrites();
+  const writes = createPendingWrites(graceMs === undefined ? {} : { graceMs });
   // Every warning the API logs is also recorded in error_events (decision 0018).
   const errorLog = createErrorLog({ db, writes });
   const { logger } = errorLog;
+  const nwps = createNwpsAdapter({ logger });
+  const cache = createSourceCache({ db, logger, writes });
+  const archive = createForecastArchive({ db, logger, writes });
+  const save = (lid: string) => saveForecast({ nwps, cache, archive }, lid);
+  return { db, writes, errorLog, logger, nwps, cache, archive, save };
+}
+
+// The API with its real adapters, cache, and database.
+export function createApi(config: Config, connection: ConnectionOptions = {}) {
+  const { db, writes, errorLog, logger, nwps, cache, archive, save } = createForecastSaving(
+    config,
+    connection,
+  );
   const usgs = createUsgsAdapter({
     logger,
     ...(config.usgsApiKey ? { apiKey: config.usgsApiKey } : {}),
   });
-  const nwps = createNwpsAdapter({ logger });
   const nws = createNwsAdapter({ userAgent: config.nwsUserAgent, logger });
-  const cache = createSourceCache({ db, logger, writes });
-  const archive = createForecastArchive({ db, logger, writes });
   const now = () => new Date();
 
   // Nominatim asks for a User-Agent that identifies the app; NWS_USER_AGENT already does.
@@ -62,7 +73,9 @@ export function createApi(config: Config, connection: ConnectionOptions = {}) {
     errorLog,
     settleWrites: writes.settle,
     unsavedForecasts: archive.unsaved,
-    saveForecast: (lid) => saveForecast({ nwps, cache, archive }, lid),
+    saveForecast: async (lid) => {
+      await save(lid);
+    },
   });
 }
 
@@ -81,4 +94,27 @@ export const POOLED_CONNECTION: ConnectionOptions = {
 // the Vite dev proxy, which strips it, so the app is mounted under /api here.
 export function createDeployedApp(env: Record<string, string | undefined>) {
   return new Hono().route('/api', createApi(loadConfigOrReport(env), POOLED_CONNECTION));
+}
+
+const JOB_GRACE_MS = 10_000; // nobody is waiting for the job's response, so its writes get longer
+
+// The daily forecast job as deployed on Vercel (vercel.json). Its function has no public address,
+// so only Vercel's scheduler can call it. The status shows in the schedule's history.
+export function createDailyForecastJob(env: Record<string, string | undefined>) {
+  const config = loadConfigOrReport(env);
+  const { db, writes, logger, archive, save } = createForecastSaving(
+    config,
+    POOLED_CONNECTION,
+    JOB_GRACE_MS,
+  );
+  return new Hono().post('*', async (c) => {
+    try {
+      const result = await saveDailyForecasts({ db, logger, save, unsaved: archive.unsaved });
+      return c.json(result, result.missed.length > 0 ? 500 : 200);
+    } catch {
+      return c.json({ error: 'could not list gauges' }, 500); // already logged
+    } finally {
+      await writes.settle();
+    }
+  });
 }

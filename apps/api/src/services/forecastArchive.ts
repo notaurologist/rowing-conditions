@@ -6,7 +6,7 @@ import { DATABASE_TIMEOUT_MS, type Database, withTimeout } from '../db/client.ts
 import type { PendingWrites } from '../db/pendingWrites.ts';
 import { forecastArchive } from '../db/schema.ts';
 
-export const FORECAST_RETENTION_DAYS = 90;
+export const FORECAST_RETENTION_DAYS = 400;
 const PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
 const Points = z.array(ForecastPoint);
@@ -37,9 +37,9 @@ export interface ForecastArchiveOptions {
   timeoutMs?: number;
 }
 
-// NWPS flow forecasts as fetched, kept 90 days (#81). NWPS serves only its current forecast, so
+// NWPS flow forecasts as fetched, kept 400 days (#81, #170), so one season can be set beside the last. NWPS serves only its current forecast, so
 // a forecast can only be compared with what was measured if it's kept when fetched. Old rows go
-// as part of recording new ones, so no scheduled job is needed (decision 0006).
+// as part of recording new ones, so removing them needs no job of its own.
 export function createForecastArchive(options: ForecastArchiveOptions): ForecastArchive {
   const { db, logger, writes } = options;
   const now = options.now ?? Date.now;

@@ -11,7 +11,7 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0003 | Hono for the API | Accepted | Kept |
 | 0004 | Postgres with Drizzle | Accepted | Kept |
 | 0005 | React, Vite, and visx for the web app | Accepted | Kept; Leaflet added for the wind map |
-| 0006 | Fetch on demand with caching, no scheduled jobs in MVP | Accepted | Kept; notifications not built |
+| 0006 | Fetch on demand with caching, no scheduled jobs in MVP | Accepted | Kept, with one daily job since #170; notifications not built |
 | 0007 | USGS Water Data APIs v1, not legacy WaterServices | Accepted | Kept |
 | 0008 | SI units internally | Accepted | Kept |
 | 0009 | Biome for linting and formatting | Accepted | Kept |
@@ -38,7 +38,7 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0030 | Show negative flow as flowing backward, and never compare it | Accepted | Kept |
 | 0031 | Name the app Launch Window | Accepted | Kept |
 | 0032 | Fog as context: the NWS fog call and the dew point gap | Accepted | Kept; steam fog not taken up |
-| 0033 | Keep each NWPS flow forecast for 90 days | Accepted | Kept; replays don't use it yet (#139) |
+| 0033 | Keep each NWPS flow forecast for 400 days | Accepted | Kept; replays don't use it yet (#139) |
 | 0034 | Wind along a course, out and back | Superseded by 0035 | Removed; the question is answered by the river map (0041) |
 | 0035 | A personal tool: the main screen keeps the answer and the meteogram | Accepted | Kept; alerts line added by 0038; strip replaced by 0040 |
 | 0036 | A flow forecast above 75% of a maximum limit is only probably within | Accepted | Built; no live case yet |
