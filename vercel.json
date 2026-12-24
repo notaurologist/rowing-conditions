@@ -12,10 +12,27 @@
       "root": "apps/api/",
       "entrypoint": "src/vercel.mjs",
       "installCommand": "pnpm install --frozen-lockfile"
+    },
+    "jobs": {
+      "root": "apps/api/",
+      "entrypoint": "src/dailyForecasts.mjs",
+      "installCommand": "pnpm install --frozen-lockfile",
+      "functions": {
+        "src/dailyForecasts.mjs": {
+          "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+        }
+      }
     }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }
-  ]
+  ],
+  "schedules": {
+    "daily-forecasts": {
+      "schedule": "0 18 * * *",
+      "service": "jobs",
+      "function": "index"
+    }
+  }
 }

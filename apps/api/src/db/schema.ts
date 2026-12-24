@@ -73,9 +73,9 @@ export const errorEvents = pgTable(
   ],
 );
 
-// Each NWPS flow forecast the app fetched, kept 90 days, so forecasts can be compared with what
+// Each NWPS flow forecast the app fetched, kept 400 days, so forecasts can be compared with what
 // was measured (#81). NWPS serves only its current forecast. One row per gauge and issue time.
-// Only forecasts fetched while someone viewed a location are here (decision 0006).
+// Fetched when someone views a gauge, and once a day for gauges in use (decision 0033).
 export const forecastArchive = pgTable(
   'forecast_archive',
   {

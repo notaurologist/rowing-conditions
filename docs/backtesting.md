@@ -115,7 +115,7 @@ Headroom scales: reviewed and unchanged. Flow's scale is the limit itself, and 2
 
 ## Archived NWPS forecasts
 
-Since #81 (October 2026) the API keeps each NWPS flow forecast it fetches, for 90 days, in `forecast_archive`. Only forecasts fetched while someone viewed a location are there, so the record has gaps. To compare a forecast with what was measured, read it from the database and the measurements from USGS history:
+Since #81 (October 2026) the API keeps each NWPS flow forecast it fetches, for 400 days, in `forecast_archive`. Since December 2026 a daily job also saves one for each gauge in use. Before that, only forecasts fetched while someone viewed a location are there, so the record has gaps. To compare a forecast with what was measured, read it from the database and the measurements from USGS history:
 
 ```sql
 select issued_at, p->>'time' as hour, (p->'values'->>'flow')::float * 35.3147 as flow_cfs
