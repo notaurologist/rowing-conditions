@@ -14,7 +14,7 @@ import {
   type Unit,
   unitDecimals,
 } from '@rowing/core';
-import { unitSymbol } from '../../lib/format.ts';
+import { gaugeId, tidyGaugeName, unitSymbol } from '../../lib/format.ts';
 import { newId } from '../location-setup/newLocation.ts';
 
 // The rule set editor's form state: what the user typed, as strings, until it is checked and
@@ -70,6 +70,51 @@ export function addLimit(
     boatClassIds: [],
   };
   return { ...draft, limits: [...draft.limits, limit] };
+}
+
+/**
+ * Removes a boat class. A limit that applied only to it goes too, since a limit with no classes
+ * left would apply to every class. `removedLimits` lists those, so the form can say so.
+ */
+export function removeBoatClass(
+  draft: RuleSetDraft,
+  classId: string,
+): { draft: RuleSetDraft; removedLimits: LimitDraft[] } {
+  const onlyThisClass = (l: LimitDraft) =>
+    l.boatClassIds.length > 0 && l.boatClassIds.every((id) => id === classId);
+  return {
+    draft: {
+      ...draft,
+      boatClasses: draft.boatClasses.filter((c) => c.id !== classId),
+      limits: draft.limits
+        .filter((l) => !onlyThisClass(l))
+        .map((l) => ({ ...l, boatClassIds: l.boatClassIds.filter((id) => id !== classId) })),
+    },
+    removedLimits: draft.limits.filter(onlyThisClass),
+  };
+}
+
+/**
+ * The gauges a flow limit can name: the location's own first, then those nearby, then the one
+ * already named. The first and last are listed by id when the nearby list doesn't have them.
+ */
+export function flowGaugeOptions(
+  locationGauge: GaugeRef | undefined,
+  named: GaugeRef | '',
+  nearby: readonly { ref: GaugeRef; name: string }[],
+): { ref: GaugeRef; label: string }[] {
+  const label = (ref: GaugeRef) => {
+    const name = nearby.find((g) => g.ref === ref)?.name;
+    return name ? tidyGaugeName(name) : gaugeId(ref);
+  };
+  const others = new Set([...nearby.map((g) => g.ref), ...(named ? [named] : [])]);
+  if (locationGauge) others.delete(locationGauge);
+  return [
+    ...(locationGauge
+      ? [{ ref: locationGauge, label: `${label(locationGauge)} (this location’s gauge)` }]
+      : []),
+    ...[...others].map((ref) => ({ ref, label: label(ref) })),
+  ];
 }
 
 export function draftFromRuleSet(ruleSet: RuleSet): RuleSetDraft {
@@ -131,7 +176,6 @@ export function checkDraft(draft: RuleSetDraft): DraftCheck {
   for (const c of draft.boatClasses) {
     if (c.name.trim() === '') errors[`class:${c.id}`] = 'Name this boat class.';
   }
-  const classIds = new Set(draft.boatClasses.map((c) => c.id));
 
   const thresholds: Threshold[] = [];
   for (const limit of draft.limits) {
@@ -148,7 +192,7 @@ export function checkDraft(draft: RuleSetDraft): DraftCheck {
         wording: limit.wording,
         value,
         unit: limit.unit,
-        boatClassIds: limit.boatClassIds.filter((id) => classIds.has(id)),
+        boatClassIds: limit.boatClassIds,
       }),
     );
   }
@@ -173,7 +217,8 @@ export function checkDraft(draft: RuleSetDraft): DraftCheck {
     ...(daylight ? { daylight } : {}),
     ...(hasFlowLimit && draft.flowGaugeRef ? { flowGaugeRef: draft.flowGaugeRef } : {}),
   });
-  // The checks above cover every rule the schema has; this is the backstop if they drift.
+  // The checks above and removeBoatClass cover every rule the schema has; this is the backstop if
+  // they drift. A limit naming a class that is gone is refused here, never widened to every class.
   if (!result.success) {
     return { ok: false, errors: { form: result.error.issues.map((i) => i.message).join('; ') } };
   }

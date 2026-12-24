@@ -70,7 +70,7 @@ Real policies combine these patterns:
 1. **Simple limits:** a single metric against a min or max. Example: no boats if water is below 39°F. [5]
 2. **Combined metrics:** air plus water temperature against a minimum. [5][7]
 3. **Rules by boat class:** different limits for singles and pairs vs. boats with four or more oars. Nearly universal. [5][7][8]
-4. **Gauge-specific limits:** flow limits measured at a named gauge. [8][10]
+4. **Gauge-specific limits:** flow limits measured at a named gauge. [8][10] In the app, a rule set that names its gauge is compared with that gauge at every location, including the location the gauge belongs to. One that names none is compared with each location's own gauge.
 5. **Time windows:** permitted hours relative to sunrise and sunset. [8]
 6. **Banded zones:** ranges of a metric map to levels with different requirements. Example: Pittsburgh maps flow bands (in cfs) to launch-to-shell ratios and coach certification levels, uses the more restrictive of the flow and temperature zones, and relaxes one zone in daylight. [10] UK clubs use similar risk levels and color statuses. [13][15]
 7. **Directional conditions:** wind limits that apply only when blowing against the current. [10]

@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createStorage, type KeyValueStore } from '../../lib/storage.ts';
 import { StorageContext } from '../../lib/useStoredData.ts';
-import { RuleSetEditor } from './RuleSetEditor.tsx';
+import { RemovedLimitsNote, RuleSetEditor } from './RuleSetEditor.tsx';
 
 function memoryStore(): KeyValueStore {
   const items = new Map<string, string>();
@@ -97,6 +97,52 @@ describe('RuleSetEditor', () => {
     expect(render({ ...clubA, thresholds: clubA.thresholds.slice(1) })).not.toContain(
       'Gauge for the flow limit',
     );
+  });
+
+  it('shows the flow gauge a rule set names as selected, even the location’s own', () => {
+    const selected = (ruleSet: RuleSet) =>
+      /Gauge for the flow limit[\s\S]*?<option value="([^"]*)" selected="">([^<]*)</
+        .exec(render(ruleSet))
+        ?.slice(1);
+    expect(selected({ ...clubA, flowGaugeRef: 'usgs:USGS-01170500' })).toEqual([
+      'usgs:USGS-01170500',
+      'USGS 01170500 (this location’s gauge)',
+    ]);
+    expect(selected({ ...clubA, flowGaugeRef: 'nwps:WDEM3' })).toEqual([
+      'nwps:WDEM3',
+      'NWPS WDEM3',
+    ]);
+    expect(selected(clubA)).toEqual(['', 'Each location’s own gauge']);
+  });
+
+  it('names the limits that go with a removed boat class', () => {
+    const limit = {
+      id: 'wind',
+      metric: 'windSpeed',
+      wording: 'atMost',
+      value: '8',
+      unit: 'mph',
+      boatClassIds: ['1x'],
+    } as const;
+    const html = renderToString(
+      <RemovedLimitsNote
+        removals={[
+          {
+            classId: '1x',
+            className: '1x',
+            limits: [
+              { ...limit, boatClassIds: ['1x'] },
+              { ...limit, id: 'gust', metric: 'windGust', value: '', boatClassIds: ['1x'] },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain('Removing 1x also removes the limits that applied only to it:');
+    expect(html).toMatch(/<li>Wind[^<]* at most 8 mph<\/li>/);
+    expect(html).toContain('(no value entered)</li>');
+    expect(html).toContain('Nothing changes until you save the rule set.');
+    expect(renderToString(<RemovedLimitsNote removals={[]} />)).toBe('');
   });
 
   it('lets a limit be scoped to boat classes when there is more than one', () => {

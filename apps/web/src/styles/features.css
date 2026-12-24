@@ -899,6 +899,11 @@
   width: auto;
 }
 
+.removed-limits ul {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-4);
+}
+
 .rule-editor-empty {
   color: var(--ink-2);
 }

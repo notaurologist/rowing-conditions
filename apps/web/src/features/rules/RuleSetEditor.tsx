@@ -12,7 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { api, apiErrorMessage, fetchNearbyGauges } from '../../lib/api.ts';
-import { metricName, tidyGaugeName, unitSymbol } from '../../lib/format.ts';
+import { metricName, unitSymbol } from '../../lib/format.ts';
 import { useAppStorage, useStoredData } from '../../lib/useStoredData.ts';
 import { newId } from '../location-setup/newLocation.ts';
 import { LimitExamples } from './LimitExamples.tsx';
@@ -25,8 +25,10 @@ import {
   detachRuleSet,
   draftFromRuleSet,
   emptyDraft,
+  flowGaugeOptions,
   type LimitDraft,
   type RuleSetDraft,
+  removeBoatClass,
   removeRuleSet,
   upsertRuleSet,
 } from './ruleSetDraft.ts';
@@ -59,6 +61,7 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
   );
   const [errors, setErrors] = useState<DraftErrors>({});
   const [problem, setProblem] = useState<string | null>(null);
+  const [removals, setRemovals] = useState<ClassRemoval[]>([]);
   const ids = useId();
 
   const hasFlowLimit = draft.limits.some((l) => l.metric === 'flow');
@@ -86,6 +89,14 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
       limits: d.limits.map((l) => (l.id === id ? { ...l, ...change } : l)),
     }));
     clearErrors([`limit:${id}`]);
+  };
+
+  const removeClass = (id: string, className: string) => {
+    const { draft: next, removedLimits } = removeBoatClass(draft, id);
+    update(next, `class:${id}`, ...removedLimits.map((l) => `limit:${l.id}`));
+    if (removedLimits.length > 0) {
+      setRemovals((r) => [...r, { classId: id, className, limits: removedLimits }]);
+    }
   };
 
   const save = (event: FormEvent) => {
@@ -200,12 +211,7 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
                 {draft.boatClasses.length > 1 && (
                   <button
                     type="button"
-                    onClick={() =>
-                      update(
-                        { boatClasses: draft.boatClasses.filter((b) => b.id !== c.id) },
-                        `class:${c.id}`,
-                      )
-                    }
+                    onClick={() => removeClass(c.id, c.name.trim() || `boat class ${i + 1}`)}
                   >
                     Remove
                     <span className="visually-hidden"> {c.name || `boat class ${i + 1}`}</span>
@@ -216,6 +222,7 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
             </div>
           ))}
           {fieldError('classes')}
+          <RemovedLimitsNote removals={removals} />
           <div>
             <button
               type="button"
@@ -282,24 +289,24 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
               onChange={(e) => update({ flowGaugeRef: e.target.value as GaugeRef | '' })}
             >
               <option value="">
-                {location.gaugeRef ? 'This location’s gauge' : 'None (this location has no gauge)'}
+                {location.gaugeRef
+                  ? 'Each location’s own gauge'
+                  : 'None (this location has no gauge)'}
               </option>
-              {(gaugesQuery.data ?? [])
-                .filter((g) => g.ref !== location.gaugeRef)
-                .map((g) => (
+              {flowGaugeOptions(location.gaugeRef, draft.flowGaugeRef, gaugesQuery.data ?? []).map(
+                (g) => (
                   <option key={g.ref} value={g.ref}>
-                    {tidyGaugeName(g.name)}
+                    {g.label}
                   </option>
-                ))}
-              {draft.flowGaugeRef &&
-                !(gaugesQuery.data ?? []).some((g) => g.ref === draft.flowGaugeRef) && (
-                  <option value={draft.flowGaugeRef}>{draft.flowGaugeRef}</option>
-                )}
+                ),
+              )}
             </select>
             <span className="field-hint">
               {gaugesQuery.isError
                 ? `Couldn't load nearby gauges: ${apiErrorMessage(gaugesQuery.error)}`
-                : 'Clubs often measure their flow limit at one particular gauge.'}
+                : draft.flowGaugeRef
+                  ? 'The limit is compared with this gauge’s flow at every location that uses this rule set.'
+                  : 'Clubs often measure their flow limit at one particular gauge. Choose it by name to compare the limit with that gauge at every location that uses this rule set.'}
             </span>
           </label>
         )}
@@ -388,6 +395,42 @@ export function RuleSetEditor({ ruleSet, location, units, onDone }: Props) {
         </div>
       </form>
     </section>
+  );
+}
+
+export interface ClassRemoval {
+  classId: string;
+  className: string;
+  limits: LimitDraft[];
+}
+
+function limitWords(limit: LimitDraft): string {
+  const name = capitalize(metricName(limit.metric));
+  const value = limit.value.trim();
+  return value === ''
+    ? `${name} (no value entered)`
+    : `${name} ${WORDING_LABELS[limit.wording]} ${value} ${unitSymbol(limit.unit)}`;
+}
+
+// Names the limits that went with a removed boat class, before anything is saved.
+export function RemovedLimitsNote({ removals }: { removals: readonly ClassRemoval[] }) {
+  if (removals.length === 0) return null;
+  return (
+    <div role="alert" className="notice removed-limits">
+      {removals.map(({ classId, className, limits }) => (
+        <div key={classId}>
+          <p>
+            {`Removing ${className} also removes ${limits.length === 1 ? 'the limit' : 'the limits'} that applied only to it:`}
+          </p>
+          <ul>
+            {limits.map((l) => (
+              <li key={l.id}>{limitWords(l)}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p>Nothing changes until you save the rule set.</p>
+    </div>
   );
 }
 

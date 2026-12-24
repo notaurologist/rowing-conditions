@@ -7,7 +7,9 @@ import {
   detachRuleSet,
   draftFromRuleSet,
   emptyDraft,
+  flowGaugeOptions,
   type RuleSetDraft,
+  removeBoatClass,
   removeRuleSet,
   upsertRuleSet,
 } from './ruleSetDraft.ts';
@@ -167,7 +169,7 @@ describe('checkDraft', () => {
     ).toBe(true);
   });
 
-  it('scopes a limit to the boat classes picked, ignoring classes since removed', () => {
+  it('scopes a limit to the boat classes picked, and never widens one whose class is gone', () => {
     const base = named(emptyDraft());
     const draft: RuleSetDraft = {
       ...base,
@@ -176,10 +178,10 @@ describe('checkDraft', () => {
         { id: 'big', name: '4+ and 8+' },
       ],
     };
-    const scoped = withLimit(draft, '15', { boatClassIds: ['small', 'gone'] });
+    const scoped = withLimit(draft, '15', { boatClassIds: ['small'] });
     expect(ruleSetOf(scoped).thresholds[0]?.boatClassIds).toEqual(['small']);
     const onlyGone = withLimit(draft, '15', { boatClassIds: ['gone'] });
-    expect(ruleSetOf(onlyGone).thresholds[0]).not.toHaveProperty('boatClassIds');
+    expect(errorsOf(onlyGone).form).toContain('Unknown boat class gone');
   });
 
   it('saves a daylight window only when turned on, in whole minutes', () => {
@@ -206,6 +208,81 @@ describe('checkDraft', () => {
 
   it('allows a rule set with no limits yet', () => {
     expect(ruleSetOf(named(emptyDraft())).thresholds).toEqual([]);
+  });
+});
+
+describe('removeBoatClass', () => {
+  const twoClasses: RuleSetDraft = {
+    ...named(emptyDraft()),
+    boatClasses: [
+      { id: '1x', name: '1x' },
+      { id: '8+', name: '8+' },
+    ],
+  };
+
+  it('removes a limit that applied only to the class, and says which', () => {
+    const draft = withLimit(withLimit(twoClasses, '8', { boatClassIds: ['1x'] }), '18', {
+      boatClassIds: ['8+'],
+    });
+    const { draft: after, removedLimits } = removeBoatClass(draft, '1x');
+    expect(removedLimits).toEqual([draft.limits[0]]);
+    const ruleSet = ruleSetOf(after);
+    expect(ruleSet.boatClasses.map((c) => c.id)).toEqual(['8+']);
+    expect(ruleSet.thresholds).toHaveLength(1);
+    expect(ruleSet.thresholds[0]).toMatchObject({
+      value: toInternal('windGust', 18, 'mph'),
+      boatClassIds: ['8+'],
+    });
+  });
+
+  it('keeps a limit shared with another class, for that class only', () => {
+    const three = {
+      ...twoClasses,
+      boatClasses: [...twoClasses.boatClasses, { id: '4+', name: '4+' }],
+    };
+    const draft = withLimit(three, '15', { boatClassIds: ['1x', '4+'] });
+    const { draft: after, removedLimits } = removeBoatClass(draft, '1x');
+    expect(removedLimits).toEqual([]);
+    expect(ruleSetOf(after).thresholds[0]?.boatClassIds).toEqual(['4+']);
+  });
+
+  it('keeps a limit on every class as it is', () => {
+    const { draft: after, removedLimits } = removeBoatClass(withLimit(twoClasses, '15'), '1x');
+    expect(removedLimits).toEqual([]);
+    expect(ruleSetOf(after).thresholds).toHaveLength(1);
+    expect(ruleSetOf(after).thresholds[0]).not.toHaveProperty('boatClassIds');
+  });
+});
+
+describe('flowGaugeOptions', () => {
+  const montague = { ref: 'usgs:USGS-01170500', name: 'CONNECTICUT RIVER AT MONTAGUE CITY, MA' };
+  const north = { ref: 'usgs:USGS-01169000', name: 'NORTH RIVER AT SHATTUCKVILLE, MA' };
+  const nearby = [north, montague] as { ref: 'usgs:USGS-01170500'; name: string }[];
+  const own = 'usgs:USGS-01170500';
+  const ownOption = {
+    ref: own,
+    label: 'Connecticut River at Montague City, MA (this location’s gauge)',
+  };
+  const northOption = { ref: north.ref, label: 'North River at Shattuckville, MA' };
+
+  it('lists the location’s own gauge by name, first and once, named or not', () => {
+    expect(flowGaugeOptions(own, '', nearby)).toEqual([ownOption, northOption]);
+    expect(flowGaugeOptions(own, own, nearby)).toEqual([ownOption, northOption]);
+  });
+
+  it('lists the location’s own gauge by id until the nearby list loads', () => {
+    expect(flowGaugeOptions(own, own, [])).toEqual([
+      { ref: own, label: 'USGS 01170500 (this location’s gauge)' },
+    ]);
+  });
+
+  it('always lists a gauge already named, by id when it isn’t nearby', () => {
+    const options = flowGaugeOptions(own, 'nwps:WDEM3', nearby);
+    expect(options).toEqual([ownOption, northOption, { ref: 'nwps:WDEM3', label: 'NWPS WDEM3' }]);
+  });
+
+  it('lists only nearby gauges at a location without one', () => {
+    expect(flowGaugeOptions(undefined, '', nearby).map((o) => o.ref)).toEqual([north.ref, own]);
   });
 });
 
@@ -240,6 +317,14 @@ describe('draftFromRuleSet', () => {
     );
     expect(again.daylight).toEqual({ enabled: true, before: '60', after: '30' });
     expect(ruleSetOf(again)).toEqual(ruleSet);
+  });
+
+  it('keeps a flow limit with no named gauge unnamed when saved again', () => {
+    const flow = withLimit(named(emptyDraft()), '20', { metric: 'flow', unit: 'kcfs' });
+    const stored = ruleSetOf(flow);
+    const draft = draftFromRuleSet(stored);
+    expect(draft.flowGaugeRef).toBe('');
+    expect(ruleSetOf(draft)).toEqual(stored);
   });
 
   it('shows the daylight window off, with empty minutes, when there is none', () => {
