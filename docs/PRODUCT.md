@@ -40,7 +40,7 @@ Implications for all features and copy:
 
 - Search for or pick a location on a map.
 - The app finds the nearest flow gauge and weather forecast point.
-- The user can override the gauge, since the nearest gauge is not always the relevant one (dams and tributaries can change conditions).
+- The user can override the gauge, since the nearest gauge is not always the relevant one (dams and tributaries can change conditions). Gauges farther than 25 km are listed on request, since a club's gauge can be well up or down the river.
 - Locations without a gauge (most lakes and ponds) work in weather-only mode.
 
 ### 2. Current conditions

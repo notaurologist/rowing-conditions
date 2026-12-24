@@ -94,6 +94,23 @@ describe('GaugeChoice', () => {
     expect(checkedValues(html)).toEqual(['']);
   });
 
+  it('offers a wider search, and says when it is under way or failed', () => {
+    const farther = (status: 'offered' | 'loading' | 'error') =>
+      render({
+        status: 'ready',
+        gauges: [montague],
+        radiusKm: 25,
+        farther: { status, look: () => {} },
+      });
+    expect(farther('offered')).toContain('Look farther away');
+    expect(farther('offered')).not.toContain('role="alert"');
+    expect(farther('loading')).toContain('disabled=""');
+    expect(farther('error')).toContain('role="alert"');
+    expect(farther('error')).toContain('Look farther away');
+    expect(farther('error')).toContain(montague.name);
+    expect(render({ status: 'ready', gauges: [montague], radiusKm: 50 })).not.toContain('farther');
+  });
+
   it('explains weather-only mode when there are no gauges nearby', () => {
     const html = render({ status: 'ready', gauges: [], radiusKm: 25 });
     expect(html).toContain('No gauges within 25.0 km');

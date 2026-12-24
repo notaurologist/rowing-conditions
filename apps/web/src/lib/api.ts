@@ -22,8 +22,13 @@ export interface Coordinates {
 
 const coordinateQuery = ({ lat, lon }: Coordinates) => ({ lat: String(lat), lon: String(lon) });
 
-export async function fetchNearbyGauges(client: ApiClient, at: Coordinates) {
-  const body = await parseResponse(client.gauges.nearby.$get({ query: coordinateQuery(at) }));
+/** Gauges within the API's usual 25 km, or `radiusKm`. */
+export async function fetchNearbyGauges(client: ApiClient, at: Coordinates, radiusKm?: number) {
+  const query = {
+    ...coordinateQuery(at),
+    ...(radiusKm === undefined ? {} : { radiusKm: String(radiusKm) }),
+  };
+  const body = await parseResponse(client.gauges.nearby.$get({ query }));
   return body.gauges;
 }
 

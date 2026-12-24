@@ -4,7 +4,13 @@ import { formatDistanceKm, listMetrics } from '../../lib/format.ts';
 export type NearbyState =
   | { status: 'loading' }
   | { status: 'error'; message: string; retry: () => void }
-  | { status: 'ready'; gauges: NearbyGauge[]; radiusKm: number };
+  | { status: 'ready'; gauges: NearbyGauge[]; radiusKm: number; farther?: Farther };
+
+/** The wider search, until it has been done. */
+export interface Farther {
+  status: 'offered' | 'loading' | 'error';
+  look: () => void;
+}
 
 interface Props {
   nearby: NearbyState;
@@ -35,7 +41,7 @@ export function GaugeChoice({ nearby, selected, suggested, units, onSelect }: Pr
     );
   }
 
-  const { gauges, radiusKm } = nearby;
+  const { gauges, radiusKm, farther } = nearby;
   return (
     <fieldset className="gauge-choice">
       <legend>Gauge</legend>
@@ -69,6 +75,19 @@ export function GaugeChoice({ nearby, selected, suggested, units, onSelect }: Pr
           </span>
         </label>
       ))}
+      {farther && (
+        <div>
+          <p className="gauge-farther-note">
+            Your gauge can be farther away, such as upriver.
+            {farther.status === 'error' && (
+              <span role="alert"> Couldn't load the gauges farther away.</span>
+            )}
+          </p>
+          <button type="button" onClick={farther.look} disabled={farther.status === 'loading'}>
+            {farther.status === 'loading' ? 'Looking…' : 'Look farther away'}
+          </button>
+        </div>
+      )}
       <label className="gauge-option">
         <input
           type="radio"
