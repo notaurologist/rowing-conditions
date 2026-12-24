@@ -265,6 +265,28 @@ describe('probably within (decision 0020)', () => {
     ]);
   });
 
+  it('gives each reason its own entry, counted once per hour (#168)', () => {
+    const doubt = (thresholdId: string, reason: 'forecastDisagrees' | 'closeToLimit') =>
+      ({ thresholdId, metric: 'flow', reason }) as const;
+    const hours = [
+      hour(at(DAY, 0), 'probablyWithin', { doubtful: [doubt('a', 'forecastDisagrees')] }),
+      hour(at(DAY, 1), 'probablyWithin', {
+        doubtful: [
+          doubt('a', 'forecastDisagrees'),
+          doubt('a', 'closeToLimit'),
+          doubt('b', 'closeToLimit'),
+        ],
+      }),
+    ];
+    const periods = findPeriods(hours, ctx);
+    expect(periods).toHaveLength(1);
+    expect(periods[0]?.reasons).toEqual([
+      { kind: 'doubtful', metric: 'flow', reason: 'forecastDisagrees', hours: 2 },
+      { kind: 'doubtful', metric: 'flow', reason: 'closeToLimit', hours: 1 },
+    ]);
+    expect(windowOutlook(periods, hours, at(DAY, 0))?.doubts).toEqual(periods[0]?.reasons);
+  });
+
   it('finds the next probable window only when asked for one', () => {
     const p = (status: EvaluationStatus, from: number, to: number): Period => ({
       status,

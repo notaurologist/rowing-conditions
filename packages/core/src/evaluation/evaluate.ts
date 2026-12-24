@@ -1,9 +1,14 @@
 import { daylightWindowSpan, hourLightLevel } from '../daylight/daylight.ts';
-import type { Failure, HourResult, UnknownReason } from '../types/evaluation.ts';
+import type { DoubtReason, Failure, HourResult, UnknownReason } from '../types/evaluation.ts';
 import { type Metric, type Qualifier, UtcTime } from '../types/measurement.ts';
 import { ForecastPoint, type ValueProvenance } from '../types/readings.ts';
 import type { RuleSet, Threshold } from '../types/rules.ts';
-import { combinedTempF, displayValue } from '../units/units.ts';
+import {
+  combinedTempF,
+  displayValue,
+  roundHalfAwayFromZero,
+  unitDecimals,
+} from '../units/units.ts';
 
 const HOUR = 3_600_000;
 
@@ -36,6 +41,10 @@ export const disqualifyingQualifiers: readonly Qualifier[] = [
   'reversedFlow',
 ];
 
+// A flow forecast within a maximum but above this share of it is close to the limit, so the hour is
+// only probably within (#168, decision 0036).
+export const CLOSE_TO_LIMIT = 0.75;
+
 export type Freshness = 'fresh' | 'stale' | 'future';
 
 // Whether a value dated `asOf` is still usable at `now`. 'future' (dated more than
@@ -64,7 +73,7 @@ export interface HourContext {
 }
 
 type Usable =
-  | { ok: true; value: number; doubtful?: 'forecastDisagrees' }
+  | { ok: true; value: number; kind: ValueProvenance['kind']; doubtful?: DoubtReason }
   | { ok: false; metric: InputMetric; reason: UnknownReason };
 
 function usable(point: ForecastPoint, metric: InputMetric, ctx: HourContext): Usable {
@@ -77,7 +86,7 @@ function usable(point: ForecastPoint, metric: InputMetric, ctx: HourContext): Us
     const doubted = provenance?.withheld === 'forecastDisagrees' ? provenance.setAside : undefined;
     if (doubted) {
       return freshness(metric, 'forecast', doubted.asOf, ctx.now) === 'fresh'
-        ? { ok: true, value: doubted.value, doubtful: 'forecastDisagrees' }
+        ? { ok: true, value: doubted.value, kind: 'forecast', doubtful: 'forecastDisagrees' }
         : { ok: false, metric, reason: 'stale' };
     }
     return { ok: false, metric, reason: provenance?.withheld ?? 'missing' };
@@ -91,7 +100,7 @@ function usable(point: ForecastPoint, metric: InputMetric, ctx: HourContext): Us
   if (freshness(metric, provenance.kind, provenance.asOf, ctx.now) !== 'fresh') {
     return { ok: false, metric, reason: 'stale' };
   }
-  return { ok: true, value };
+  return { ok: true, value, kind: provenance.kind };
 }
 
 function inputsOf(threshold: Threshold): InputMetric[] {
@@ -106,6 +115,13 @@ function passes(threshold: Threshold, value: number, limit: number): boolean {
   const inclusive = threshold.boundary === 'inclusive';
   if (threshold.comparison === 'max') return inclusive ? value <= limit : value < limit;
   return inclusive ? value >= limit : value > limit;
+}
+
+// Whether a value that meets a maximum is above CLOSE_TO_LIMIT of it. Both are rounded to the
+// limit's entered unit, like the comparison itself. Two more decimals hold 75% of the limit exactly,
+// so binary noise can't put a value at exactly 75% above it.
+function closeToMax(value: number, limit: number, unit: Threshold['enteredUnit']): boolean {
+  return value > roundHalfAwayFromZero(limit * CLOSE_TO_LIMIT, unitDecimals[unit] + 2);
 }
 
 function outsideDaylightWindow(point: ForecastPoint, ctx: HourContext): boolean {
@@ -155,21 +171,28 @@ export function evaluateHour(point: ForecastPoint, ctx: HourContext): HourResult
       continue;
     }
     const values = inputs.map((input) => (input.ok ? input.value : Number.NaN));
-    const doubted = inputs.find((input) => input.ok && input.doubtful);
-    if (doubted?.ok && doubted.doubtful) {
-      doubtful.push({
-        thresholdId: threshold.id,
-        metric: threshold.metric,
-        reason: doubted.doubtful,
-      });
-    }
-
     const unit = threshold.enteredUnit;
     const value =
       threshold.metric === 'combinedTempF'
         ? combinedTempF(values[0] as number, values[1] as number)
         : displayValue(threshold.metric, values[0] as number, unit);
     const limit = displayValue(threshold.metric, threshold.value, unit);
+    const met = passes(threshold, value, limit);
+
+    const doubts = inputs.flatMap((input) => (input.ok && input.doubtful ? [input.doubtful] : []));
+    // Forecasts only: a measurement, or a reading held for the next hours, isn't doubted for this.
+    if (
+      met &&
+      threshold.metric === 'flow' &&
+      threshold.comparison === 'max' &&
+      inputs.some((input) => input.ok && input.kind === 'forecast') &&
+      closeToMax(value, limit, unit)
+    ) {
+      doubts.push('closeToLimit');
+    }
+    for (const reason of doubts) {
+      doubtful.push({ thresholdId: threshold.id, metric: threshold.metric, reason });
+    }
 
     const comparison = {
       thresholdId: threshold.id,
@@ -177,9 +200,9 @@ export function evaluateHour(point: ForecastPoint, ctx: HourContext): HourResult
       value,
       limit,
       unit,
-      ...(doubted ? { doubtful: true as const } : {}),
+      ...(doubts.length > 0 ? { doubtful: true as const } : {}),
     };
-    if (passes(threshold, value, limit)) passed.push(comparison);
+    if (met) passed.push(comparison);
     else failures.push({ kind: 'limit', ...comparison });
   }
 

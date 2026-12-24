@@ -1,0 +1,21 @@
+import { DoubtReason } from '@rowing/core';
+
+// Why hours are only probably within, in words (decision 0020). A new DoubtReason needs an entry in
+// each of these; its place in the enum sets the order.
+
+/** For the answer: a sentence each. */
+export const DOUBT_SENTENCES: Record<DoubtReason, string> = {
+  forecastDisagrees: 'The flow forecast doesn’t match the gauge.',
+  closeToLimit: 'The flow forecast is close to the limit.',
+};
+
+/** For the status strip's description, after the span's hours. */
+export const DOUBT_PHRASES: Record<DoubtReason, string> = {
+  forecastDisagrees: 'flow forecast doesn’t match the gauge',
+  closeToLimit: 'flow forecast close to the limit',
+};
+
+/** The different reasons among `items`, in a fixed order. */
+export function doubtReasons(items: readonly { reason: string }[]): DoubtReason[] {
+  return DoubtReason.options.filter((reason) => items.some((item) => item.reason === reason));
+}

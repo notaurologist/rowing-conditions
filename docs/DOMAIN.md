@@ -108,7 +108,7 @@ The rule set editor shows a few of these, checked against their sources in Octob
 
 ## How the app applies limits
 
-Club policies are written for people reading a thermometer or a gauge page, so they leave details open that software has to settle. These are the conventions the app uses. The exact rules and constants are in `ARCHITECTURE.md` under "Evaluation." The maximum ages, the 3-hour hold and the 25% set-aside below are checked against the code by `apps/api/src/services/domainValues.test.ts`, so change the sentence and the constant together.
+Club policies are written for people reading a thermometer or a gauge page, so they leave details open that software has to settle. These are the conventions the app uses. The exact rules and constants are in `ARCHITECTURE.md` under "Evaluation." The maximum ages, the 3-hour hold, the 25% set-aside and the 75% cutoff below are checked against the code by `apps/api/src/services/domainValues.test.ts`, so change the sentence and the constant together.
 
 ### A value exactly at the limit
 
@@ -141,6 +141,17 @@ For the current hour, a real measurement replaces the forecast: the gauge's late
 - **Newer forecasts win:** a forecast issued after the measurement keeps its value.
 
 (Decided in issue #75, October 2026; decision 0025.)
+
+### Forecasts close to a flow limit
+
+A flow forecast that is within a maximum flow limit but above 75% of it doesn't leave enough room for how far off these forecasts run, so the hour is "probably within", with the reason "The flow forecast is close to the limit." On December 23, 2026 the gauge at Montague read about 20,800 cfs while the forecast said about 15,600, just inside the 25% above, so the next hours were plain within a 20,000 cfs limit that the river was over for most of the day. In 8 archived forecasts for Montague, in daytime hours up to 48 hours ahead, flow was over 20,000 cfs in 12 of the 22 hours where the forecast was 15,000 to 20,000, and in none of the 100 where it was lower.
+
+- **Forecasts only.** A gauge measurement, or a reading held for the next hours, stays plain within. So do minimum flow limits and every other metric.
+- **Exactly 75% is plain within.** The forecast and the limit are compared as displayed, in the limit's own unit (above): against 20 kcfs, 15.0 is within and 15.1 is probably within.
+- **Each limit by itself,** so one boat class can be probably within while another is within.
+- **With a set-aside forecast** both reasons can apply, and both are given.
+
+It won't catch every dam release: in 2026 flow once went from 3,500 cfs to over 20,000 in a day. (Decided in issue #168, December 2026; decision 0036.)
 
 ### Flagged readings
 

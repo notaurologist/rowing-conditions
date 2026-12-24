@@ -736,3 +736,129 @@ describe('degrees of certainty: a set-aside flow forecast (decision 0020)', () =
     expect(r).not.toHaveProperty('doubtful');
   });
 });
+
+describe('a flow forecast close to a maximum (#168, decision 0036)', () => {
+  const nwps = { flow: { kind: 'forecast', source: 'nwps', asOf: ago(6) } } as const;
+  const forecast = (value: number, unit: Unit = 'kcfs') =>
+    point(MIDDAY, { ...calm, flow: toSI(value, unit) }, nwps);
+  const max20 = limit('flow', 'max', 20, 'kcfs');
+  const close = (threshold: Threshold) => ({
+    thresholdId: threshold.id,
+    metric: 'flow',
+    reason: 'closeToLimit',
+  });
+  const status = (p: ForecastPoint, ...thresholds: Threshold[]) =>
+    hour(p, ruleSet(thresholds)).status;
+
+  it('is probably within above 75% of the limit, naming why', () => {
+    const r = hour(forecast(15.6), ruleSet([maxWind15, max20]));
+    expect(r.status).toBe('probablyWithin');
+    expect(r.doubtful).toEqual([close(max20)]);
+    expect(r.failures).toEqual([]);
+    expect(r.unknowns).toEqual([]);
+  });
+
+  // Compared as displayed: rounded to the limit's own unit.
+  it.each<[number, Unit, number, Unit, string]>([
+    [15, 'kcfs', 20, 'kcfs', 'within'], // exactly 75%
+    [15.04, 'kcfs', 20, 'kcfs', 'within'], // shows as 15.0
+    [15.05, 'kcfs', 20, 'kcfs', 'probablyWithin'], // shows as 15.1
+    [15_000, 'cfs', 20_000, 'cfs', 'within'],
+    [15_000.4, 'cfs', 20_000, 'cfs', 'within'],
+    [15_001, 'cfs', 20_000, 'cfs', 'probablyWithin'],
+    [15.3, 'kcfs', 20.4, 'kcfs', 'within'], // 0.75 × 20.4 is 15.299999999999999 in binary
+    [11.6, 'kcfs', 15.5, 'kcfs', 'within'], // 75% is 11.625, between two displayed values
+    [11.7, 'kcfs', 15.5, 'kcfs', 'probablyWithin'],
+    [75, 'm3/s', 100, 'm3/s', 'within'],
+    [75.1, 'm3/s', 100, 'm3/s', 'probablyWithin'],
+  ])('%s %s against at most %s %s is %s', (flow, flowUnit, max, unit, expected) => {
+    expect(status(forecast(flow, flowUnit), limit('flow', 'max', max, unit))).toBe(expected);
+  });
+
+  it('applies up to the limit, inclusive or exclusive, and is outside past it', () => {
+    const below20 = limit('flow', 'max', 20, 'kcfs', { boundary: 'exclusive' });
+    expect(status(forecast(20), max20)).toBe('probablyWithin');
+    expect(status(forecast(20.1), max20)).toBe('outside');
+    expect(status(forecast(19.9), below20)).toBe('probablyWithin');
+    expect(status(forecast(20), below20)).toBe('outside');
+    expect(status(forecast(15), below20)).toBe('within');
+    expect(hour(forecast(20.1), ruleSet([max20]))).not.toHaveProperty('doubtful');
+  });
+
+  it('leaves a gauge reading plain within, measured this hour or held for the next', () => {
+    const measured = point(MIDDAY, { ...calm, flow: toSI(19, 'kcfs') });
+    const held = { ...measured, time: '2026-04-15T18:00:00Z' };
+    for (const p of [measured, held]) {
+      expect(status(p, max20)).toBe('within');
+      expect(hour(p, ruleSet([max20]))).not.toHaveProperty('doubtful');
+    }
+  });
+
+  it('leaves minimum flow limits and other metrics alone', () => {
+    expect(status(forecast(15.6), limit('flow', 'min', 15.5, 'kcfs'))).toBe('within');
+    const others = point(
+      MIDDAY,
+      { gaugeHeight: 1.9, windSpeed: toSI(14, 'mph') },
+      { gaugeHeight: { kind: 'forecast', source: 'nwps' } },
+    );
+    expect(status(others, limit('gaugeHeight', 'max', 2, 'm'), maxWind15)).toBe('within');
+  });
+
+  it('checks each limit by itself, and lists only the ones it is close to', () => {
+    const max30 = limit('flow', 'max', 30, 'kcfs');
+    const max18 = limit('flow', 'max', 18_000, 'cfs');
+    expect(hour(forecast(15.6), ruleSet([max30, max20, max18])).doubtful).toEqual([
+      close(max20),
+      close(max18),
+    ]);
+    expect(status(forecast(15.6), max30)).toBe('within');
+    expect(status(forecast(15.6), max20, limit('flow', 'max', 15, 'kcfs'))).toBe('outside');
+  });
+
+  it('applies only for the boat classes the limit is for', () => {
+    const rs = ruleSet([
+      limit('flow', 'max', 20, 'kcfs', { boatClassIds: ['small'] }),
+      limit('flow', 'max', 30, 'kcfs', { boatClassIds: ['large'] }),
+    ]);
+    expect(hour(forecast(15.6), rs, 'small').status).toBe('probablyWithin');
+    expect(hour(forecast(15.6), rs, 'large').status).toBe('within');
+  });
+
+  it('never softens an hour that is outside or unknown', () => {
+    const windy = forecast(15.6);
+    windy.values.windSpeed = toSI(20, 'mph');
+    expect(status(windy, max20, maxWind15)).toBe('outside');
+    const noWater = forecast(15.6);
+    noWater.values.waterTemp = null;
+    expect(status(noWater, max20, minWater10C)).toBe('unknown');
+    const stale = point(
+      MIDDAY,
+      { flow: toSI(15.6, 'kcfs') },
+      { flow: { ...nwps.flow, asOf: ago(40) } },
+    );
+    expect(hour(stale, ruleSet([max20]))).toMatchObject({
+      status: 'unknown',
+      unknowns: [{ reason: 'stale' }],
+    });
+  });
+
+  it('gives both reasons for a set-aside forecast that is also close to the limit', () => {
+    const setAside = (kcfs: number) =>
+      point(
+        MIDDAY,
+        { flow: null },
+        {
+          flow: {
+            withheld: 'forecastDisagrees',
+            setAside: { value: toSI(kcfs, 'kcfs'), asOf: ago(6) },
+          },
+        },
+      );
+    const disagrees = { ...close(max20), reason: 'forecastDisagrees' };
+    const reasons = (kcfs: number) => hour(setAside(kcfs), ruleSet([max20])).doubtful;
+    expect(reasons(15.6)).toEqual([disagrees, close(max20)]);
+    expect(reasons(15)).toEqual([disagrees]);
+    // Past the limit it is outside, not close to it.
+    expect(reasons(21)).toEqual([disagrees]);
+  });
+});

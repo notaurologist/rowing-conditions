@@ -1,5 +1,6 @@
-import { windowOutlook } from '@rowing/core';
+import { type DoubtReason, windowOutlook } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
+import { DOUBT_SENTENCES, doubtReasons } from '../timeline/doubtCopy.ts';
 import type { LocationEvaluation } from '../timeline/evaluateLocation.ts';
 import { dayLabel, formatClock } from '../timeline/periodCopy.ts';
 
@@ -72,10 +73,8 @@ function outlook(evaluated: LocationEvaluation, now: string) {
 }
 
 // Why any part of the answer is only probable (decision 0020).
-const DOUBT = 'The flow forecast doesn’t match the gauge.';
-
-function isDoubted(evaluated: LocationEvaluation, now: string): boolean {
-  return (outlook(evaluated, now)?.doubts.length ?? 0) > 0;
+function doubtsIn(evaluated: LocationEvaluation, now: string): DoubtReason[] {
+  return doubtReasons(outlook(evaluated, now)?.doubts ?? []);
 }
 
 // The other rule sets in a sentence each, so a glance shows where the clubs differ.
@@ -85,13 +84,16 @@ function others(
   now: string,
   timeZone: string | null,
 ): string[] {
-  // The reason goes with a probable answer, unless it is already given under the headline.
-  const given = evaluated.timeline.hasLimits && isDoubted(evaluated, now);
+  // Each reason goes with a probable answer, unless it is already given under the headline.
+  const given = evaluated.timeline.hasLimits ? doubtsIn(evaluated, now) : [];
   return alongside
     .filter((e) => e.ruleSet.id !== evaluated.ruleSet.id)
     .map((e) => {
       const boatClass = e.ruleSet.boatClasses.length > 1 ? ` (${e.boatClassName})` : '';
-      const why = !given && isDoubted(e, now) ? ` ${DOUBT}` : '';
+      const why = doubtsIn(e, now)
+        .filter((reason) => !given.includes(reason))
+        .map((reason) => ` ${DOUBT_SENTENCES[reason]}`)
+        .join('');
       return e.timeline.hasLimits
         ? `${headline(e, now, timeZone, true)}${boatClass}.${why}`
         : `${e.ruleSet.name} has no limits for ${e.boatClassName} yet.`;
@@ -117,7 +119,7 @@ export function summaryModel({ conditions, evaluated, alongside, now }: SummaryI
   }
   return {
     headline: headline(evaluated, now, tz),
-    detail: isDoubted(evaluated, now) ? [DOUBT] : [],
+    detail: doubtsIn(evaluated, now).map((reason) => DOUBT_SENTENCES[reason]),
     caveat: CAVEAT,
     others: rest,
   };

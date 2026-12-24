@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { maxAgeHours } from '@rowing/core';
+import { CLOSE_TO_LIMIT, maxAgeHours } from '@rowing/core';
 import { describe, expect, it } from 'vitest';
 import { FORECAST_DISAGREEMENT } from './riverHours.ts';
 
@@ -54,5 +54,9 @@ describe('limits stated in docs/DOMAIN.md match the code', () => {
     expect(
       stated(/unless the forecast for the measurement's hour is more than (\d+)% off it/) / 100,
     ).toBe(FORECAST_DISAGREEMENT);
+  });
+
+  it('when a flow forecast is close to a maximum, under "Forecasts close to a flow limit"', () => {
+    expect(stated(/within a maximum flow limit but above (\d+)% of it/) / 100).toBe(CLOSE_TO_LIMIT);
   });
 });
