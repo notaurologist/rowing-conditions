@@ -41,3 +41,4 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0033 | Keep each NWPS flow forecast for 90 days | Accepted | Kept; replays don't use it yet (#139) |
 | 0034 | Wind along a course, out and back | Superseded by 0035 | Removed; wind map without a course (#149) |
 | 0035 | A personal tool: the main screen keeps the answer and the meteogram | Accepted | Kept |
+| 0036 | A flow forecast above 75% of a maximum limit is only probably within | Accepted | Built; no live case yet |

@@ -422,6 +422,59 @@ describe('getConditions: the current hour uses the latest measurements (#75)', (
     });
   });
 
+  // The numbers from #168: on December 23, 2026 Montague read about 20,800 cfs while the forecast
+  // said about 15,600, just inside 25%, so it wasn't set aside. They are entered by hand here, since
+  // the archived forecast isn't a fixture.
+  it('gives probably within, not within, for the December 23 forecast close to the limit', async () => {
+    vi.mocked(deps.usgs.getLatest).mockResolvedValue(
+      ok([
+        {
+          ...(usgsLatest[0] as Reading),
+          value: toSI(20_800, 'cfs'),
+          observedAt: '2026-10-26T12:10:00.000Z',
+        },
+      ]),
+    );
+    vi.mocked(deps.nwps.getStageFlow).mockResolvedValue(
+      ok({
+        observed: [],
+        forecast: flowForecast.map((p) => ({ ...p, values: { flow: toSI(15_650, 'cfs') } })),
+        issuedAt: '2026-10-26T06:00:00.000Z',
+      }),
+    );
+    const r = await conditions();
+    expect(r.flowSetAside).toEqual([]);
+    const { hours } = evaluateTimeline({
+      forecast: r.forecast,
+      ruleSet: {
+        id: 'rs',
+        name: 'Club',
+        boatClasses: [{ id: 'all', name: 'All' }],
+        thresholds: [
+          {
+            id: 'flow',
+            metric: 'flow',
+            comparison: 'max',
+            boundary: 'inclusive',
+            value: toSI(20_000, 'cfs'),
+            enteredUnit: 'cfs',
+          },
+        ],
+      },
+      boatClassId: 'all',
+      lat: LAT,
+      lon: LON,
+      now: clock.toISOString(),
+    });
+    expect(hours[0]?.status).toBe('outside'); // the measurement
+    for (const hour of hours.slice(1, 10)) {
+      expect(hour.status).toBe('probablyWithin');
+      expect(hour.doubtful).toEqual([
+        { thresholdId: 'flow', metric: 'flow', reason: 'closeToLimit' },
+      ]);
+    }
+  });
+
   it('replaces forecast weather for the current hour with a newer station reading', async () => {
     const r = await conditions();
     expect(r.forecast[0]?.values.windSpeed).toBe(2);

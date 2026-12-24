@@ -19,6 +19,7 @@ import {
 } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
 import { compassPoint, formatNumber, unitSymbol } from '../../lib/format.ts';
+import { DOUBT_PHRASES, doubtReasons } from './doubtCopy.ts';
 import type { LocationEvaluation } from './evaluateLocation.ts';
 import { dayLabel, formatClock } from './periodCopy.ts';
 
@@ -85,6 +86,7 @@ export interface StatusStrip {
   selected: boolean;
   // From the same periods as the windows: rowing hours only, cut at dawn and dusk to the minute,
   // so night is blank and the edges match the windows. Empty: no limits to compare.
+  // words: the hours, and for probably within, why.
   spans: { from: number; to: number; status: EvaluationStatus; words: string }[];
 }
 
@@ -553,15 +555,30 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
     // value it didn't compare (missing, stale or flagged).
     const marginAt = (i: number) => {
       const hour = evaluated?.timeline.hours[i];
-      const margin = hour ? limitMargin(hour, rowThresholds) : null;
-      return margin ? marginWords(margin, unit, limits) : null;
+      return hour ? limitMargin(hour, rowThresholds) : null;
+    };
+    // Why a flow forecast that meets its limit is only probably within (decision 0036). Names the
+    // limit it's close to (the lowest, if several) when the row has more than one and the margin
+    // beside it is for another.
+    const closeAt = (i: number, margin: LimitMargin | null) => {
+      const hour = evaluated?.timeline.hours[i];
+      const ids = (hour?.doubtful ?? [])
+        .filter((d) => d.reason === 'closeToLimit' && spec.metrics.includes(d.metric))
+        .map((d) => d.thresholdId);
+      const lowest = limits
+        .filter((l) => ids.includes(l.thresholdId))
+        .sort((a, b) => a.value - b.value)[0];
+      if (!lowest || margin?.gap === 0) return null; // "at limit" already says so
+      const named = limits.length > 1 && margin?.thresholdId !== lowest.thresholdId;
+      return named ? `close to ${lowest.label}` : 'close to limit';
     };
     const direction = forecast.map((p) => p.values.windDirection);
 
     const readouts = forecast.map((_, i) => {
       const v = main?.points[i]?.value ?? null;
       const measured = main?.points[i]?.measured ? ' measured' : '';
-      const margin = marginAt(i);
+      const gap = marginAt(i);
+      const margin = gap ? marginWords(gap, unit, limits) : null;
       if (spec.id === 'wind') {
         const g = gust?.points[i]?.value ?? null;
         if (v === null && g === null) return 'no value';
@@ -581,14 +598,16 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
       }
       if (v === null) {
         const f = doubtful?.points[i]?.value;
-        return typeof f === 'number'
-          ? `NWPS ${fmt(f, unit)} ${symbol}, doesn't match gauge`
-          : 'no value';
+        if (typeof f !== 'number') return 'no value';
+        const close = closeAt(i, null);
+        return `NWPS ${fmt(f, unit)} ${symbol}, doesn't match gauge${close ? `, ${close}` : ''}`;
       }
       const amount =
         unit === 'percent' ? `${fmt(v, unit)}%` : `${fmt(v, unit)} ${symbol}${measured}`;
       const parts = [amount];
       if (margin) parts.push(margin);
+      const close = closeAt(i, gap);
+      if (close) parts.push(close);
       if (spec.id === 'airTemp') {
         const air = forecast[i]?.values.airTemp;
         const dew = forecast[i]?.values.dewPoint;
@@ -638,7 +657,14 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
         from: Math.max(0, at(p.start)),
         to: Math.min(n, at(p.end)),
         status: p.status,
-        words: `${dayLabel(p.start, now, timeZone)} ${clock(p.start)} to ${clock(p.end)}`,
+        words: [
+          `${dayLabel(p.start, now, timeZone)} ${clock(p.start)} to ${clock(p.end)}`,
+          ...(p.status === 'probablyWithin'
+            ? doubtReasons(p.reasons.filter((r) => r.kind === 'doubtful')).map(
+                (reason) => DOUBT_PHRASES[reason],
+              )
+            : []),
+        ].join(', '),
       }))
       .filter((s) => s.to > s.from);
     return {

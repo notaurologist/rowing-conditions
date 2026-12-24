@@ -71,14 +71,16 @@ function summary(
   });
 }
 
+// The recorded forecast settles at 3,090 cfs, close to Club A's 3,100, so its windows are probable
+// (#168). Plain ones are under "window endings".
 describe('summaryModel headline', () => {
   it('names the next window', () => {
-    expect(summary().headline).toBe('Within limits today, 2 PM to 6:20 PM');
+    expect(summary().headline).toBe('Probably within limits today, 2 PM to 6:20 PM');
   });
 
   it('says when the window is under way', () => {
     expect(summary(clubA, { now: '2026-10-26T19:00:00.000Z', conditions: fresh() }).headline).toBe(
-      'Within limits now, until 6:20 PM',
+      'Probably within limits now, until 6:20 PM',
     );
   });
 
@@ -86,7 +88,7 @@ describe('summaryModel headline', () => {
     // After today's window closes, the next is tomorrow's.
     const conditions = fresh();
     expect(summary(clubA, { now: '2026-10-27T00:00:00.000Z', conditions }).headline).toBe(
-      'Within limits tomorrow, 6:49 AM to 6:18 PM',
+      'Probably within limits tomorrow, 6:49 AM to 6:18 PM',
     );
   });
 
@@ -113,7 +115,11 @@ describe('summaryModel headline', () => {
 
 describe('summaryModel detail', () => {
   it('says nothing more under a plain answer', () => {
-    expect(summary().detail).toEqual([]);
+    const roomy = structuredClone(clubA);
+    if (roomy.thresholds[0]) roomy.thresholds[0].value = toInternal('flow', 20_000, 'cfs');
+    const s = summary(roomy);
+    expect(s.headline).toMatch(/^Within limits /);
+    expect(s.detail).toEqual([]);
   });
 
   it('never gives a verdict', () => {
@@ -219,6 +225,81 @@ describe('summaryModel degrees of certainty (decision 0020)', () => {
     expect(summary(clubA, { conditions }).headline).toBe(
       'No hours known to be within limits from dawn to dusk in the next 48 hours',
     );
+  });
+});
+
+describe('summaryModel flow forecast close to the limit (#168)', () => {
+  const CLOSE = 'The flow forecast is close to the limit.';
+  const DISAGREES = 'The flow forecast doesn’t match the gauge.';
+  const asOf = '2026-10-26T12:15:00.000Z';
+  const flowClub = (id: string, name: string, cfs: number): RuleSet => ({
+    ...clubA,
+    id,
+    name,
+    thresholds: clubA.thresholds
+      .slice(0, 1)
+      .map((t) => ({ ...t, value: toInternal('flow', cfs, 'cfs') })),
+  });
+  // The gauge at `measured` now, then the forecast, set aside or not.
+  function river(measured: number, forecast: number, setAside = false): Conditions {
+    const conditions = structuredClone(montague) as Conditions;
+    for (const [i, p] of conditions.forecast.entries()) {
+      const value = toInternal('flow', forecast, 'cfs');
+      const observation = { kind: 'observation', asOf, source: 'usgs' } as const;
+      if (i === 0) {
+        p.values.flow = toInternal('flow', measured, 'cfs');
+        p.provenance.flow = observation;
+      } else {
+        p.values.flow = setAside ? null : value;
+        p.provenance.flow = setAside
+          ? { ...observation, withheld: 'forecastDisagrees', setAside: { value, asOf } }
+          : { kind: 'forecast', asOf, source: 'nwps' };
+      }
+    }
+    return conditions;
+  }
+  const says = (conditions: Conditions, ruleSets: RuleSet[]) => {
+    const all = ruleSets.map((r) => evaluateLocation(conditions, location, r, NOW));
+    return summaryModel({
+      conditions,
+      evaluated: all[0] ?? null,
+      alongside: all.flatMap((e) => e ?? []),
+      now: NOW,
+    });
+  };
+  const a = flowClub('a', 'Club A', 20_000);
+
+  it('gives only that reason when the forecast matches the gauge', () => {
+    expect(says(river(16_000, 15_600), [a])).toMatchObject({
+      headline: 'Within limits now, probably until 6:20 PM',
+      detail: [CLOSE],
+    });
+  });
+
+  it('has a probable window after the river was over the limit (December 23, 2026)', () => {
+    expect(says(river(20_800, 15_600), [a])).toMatchObject({
+      headline: 'Probably within limits today, 9 AM to 6:20 PM',
+      detail: [CLOSE],
+    });
+  });
+
+  it('gives both reasons when both apply, and one when only one does', () => {
+    expect(says(river(9000, 16_000, true), [a]).detail).toEqual([DISAGREES, CLOSE]);
+    expect(says(river(9000, 14_000, true), [a]).detail).toEqual([DISAGREES]);
+    expect(says(river(14_000, 14_000), [a]).detail).toEqual([]);
+  });
+
+  it('gives another rule set only the reasons not already given', () => {
+    const roomy = flowClub('b', 'Club B', 40_000);
+    const matching = river(16_000, 15_600);
+    const off = river(9000, 16_000, true);
+    const sentence = (club: string) => `Within ${club}’s limits now, probably until 6:20 PM.`;
+    expect(says(matching, [roomy, a]).others).toEqual([`${sentence('Club A')} ${CLOSE}`]);
+    expect(says(matching, [a, flowClub('c', 'Club C', 19_000)]).others).toEqual([
+      sentence('Club C'),
+    ]);
+    expect(says(off, [roomy, a]).others).toEqual([`${sentence('Club A')} ${CLOSE}`]);
+    expect(says(off, [a, roomy]).others).toEqual([sentence('Club B')]);
   });
 });
 

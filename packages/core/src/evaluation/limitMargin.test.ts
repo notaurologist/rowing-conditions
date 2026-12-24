@@ -94,7 +94,7 @@ describe('limitMargin', () => {
   it('measures the gap in the entered unit, as the status does', () => {
     const kcfs = [limit('k', 'flow', 'max', 25, 'kcfs')];
     const at = marginOf(cfs(25_040), kcfs);
-    expect(at.status).toBe('within');
+    expect(at.status).toBe('probablyWithin'); // a forecast at its limit is close to it (#168)
     expect(at.margin).toMatchObject({ passes: true, gap: 0, unit: 'kcfs' });
     const over = marginOf(cfs(25_340), kcfs);
     expect(over.status).toBe('outside');
@@ -105,7 +105,8 @@ describe('limitMargin', () => {
     for (const boundary of ['inclusive', 'exclusive'] as const) {
       const { status, margin } = marginOf(cfs(800), [limit('f', 'flow', c, 800, 'cfs', boundary)]);
       expect(margin).toMatchObject({ gap: 0, passes: boundary === 'inclusive' });
-      expect(status).toBe(boundary === 'inclusive' ? 'within' : 'outside');
+      const met = c === 'max' ? 'probablyWithin' : 'within'; // close to a maximum (#168)
+      expect(status).toBe(boundary === 'inclusive' ? met : 'outside');
     }
   });
 

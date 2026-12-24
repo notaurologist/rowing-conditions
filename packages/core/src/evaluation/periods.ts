@@ -1,5 +1,10 @@
 import { civilDaylightSpan } from '../daylight/daylight.ts';
-import type { EvaluationStatus, HourResult, UnknownReason } from '../types/evaluation.ts';
+import type {
+  DoubtReason,
+  EvaluationStatus,
+  HourResult,
+  UnknownReason,
+} from '../types/evaluation.ts';
 import type { Metric, Unit } from '../types/measurement.ts';
 import type { Threshold } from '../types/rules.ts';
 import { isRowingHour, trimToDaylight, type WindowContext } from './windows.ts';
@@ -20,8 +25,8 @@ export type PeriodReason =
       hours: number; // hours in the period that failed this limit
     }
   | { kind: 'unknown'; metric: Metric; reason: UnknownReason; hours: number }
-  // A value the app doubts, why, and in how many hours (decision 0020).
-  | { kind: 'doubtful'; metric: Metric; reason: 'forecastDisagrees'; hours: number };
+  // A value the app doubts, why, and in how many hours (decision 0020). One entry per reason.
+  | { kind: 'doubtful'; metric: Metric; reason: DoubtReason; hours: number };
 
 export interface Period {
   status: EvaluationStatus;
@@ -61,15 +66,11 @@ function reasonsFor(run: HourResult[], ctx: WindowContext): PeriodReason[] {
       const seen = unknowns.get(key);
       unknowns.set(key, { kind: 'unknown', metric, reason, hours: (seen?.hours ?? 0) + 1 });
     }
-    const doubtedInHour = new Set((hour.doubtful ?? []).map((d) => d.metric));
-    for (const metric of doubtedInHour) {
-      const seen = doubts.get(metric);
-      doubts.set(metric, {
-        kind: 'doubtful',
-        metric,
-        reason: 'forecastDisagrees',
-        hours: (seen?.hours ?? 0) + 1,
-      });
+    const doubtedInHour = new Set((hour.doubtful ?? []).map((d) => `${d.metric}:${d.reason}`));
+    for (const key of doubtedInHour) {
+      const [metric, reason] = key.split(':') as [Metric, DoubtReason];
+      const seen = doubts.get(key);
+      doubts.set(key, { kind: 'doubtful', metric, reason, hours: (seen?.hours ?? 0) + 1 });
     }
   }
   return [...limits.values(), ...unknowns.values(), ...doubts.values()];

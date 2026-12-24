@@ -280,7 +280,7 @@ describe('meteogramModel measurements and readouts', () => {
 
   it('reads out every row at an hour, with the margin to its limit', () => {
     const m = model();
-    expect(row(m, 'flow').readouts[6]).toBe('3,090 cfs · 10 under');
+    expect(row(m, 'flow').readouts[6]).toBe('3,090 cfs · 10 under · close to limit');
     expect(row(m, 'flow').readouts[0]).toBe('3,230 cfs · 130 over');
     expect(row(m, 'wind').readouts[6]).toBe('6, gusts 12 mph · 3 under · from W');
     expect(row(m, 'airTemp').readouts[6]).toBe('65 °F · 30 above');
@@ -389,13 +389,13 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
     ]);
     expect(below).toMatchObject({ status: 'outside', flow: '800 cfs · at limit, outside' });
     const atMost = hour({ flow: 800 }, [limit('flow', 'max', 800, 'cfs')]);
-    expect(atMost).toMatchObject({ status: 'within', flow: '800 cfs · at limit' });
+    expect(atMost).toMatchObject({ status: 'probablyWithin', flow: '800 cfs · at limit' });
   });
 
   it('measures a kcfs limit in kcfs, as the status does', () => {
     const limits = [limit('flow', 'max', 25, 'kcfs')];
     expect(hour({ flow: 25_040 }, limits)).toMatchObject({
-      status: 'within',
+      status: 'probablyWithin',
       flow: '25,040 cfs · at limit',
     });
     expect(hour({ flow: 25_340 }, limits)).toMatchObject({
@@ -405,6 +405,71 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
     expect(hour({ flow: 25_340 }, [...limits, limit('flow', 'min', 1000, 'cfs')]).flow).toBe(
       '25,340 cfs · 0.3 over limit 25.0 kcfs',
     );
+  });
+
+  it('says a forecast is close to its limit, naming it when the margin is for another (#168)', () => {
+    const max = limit('flow', 'max', 20_000, 'cfs');
+    expect(hour({ flow: 15_600 }, [max])).toMatchObject({
+      status: 'probablyWithin',
+      flow: '15,600 cfs · 4,400 under · close to limit',
+    });
+    expect(hour({ flow: 15_000 }, [max])).toMatchObject({
+      status: 'within',
+      flow: '15,000 cfs · 5,000 under',
+    });
+    expect(hour({ flow: 15_600 }, [max, limit('flow', 'max', 30_000, 'cfs')]).flow).toBe(
+      '15,600 cfs · 4,400 under limit 20,000 · close to limit',
+    );
+    expect(hour({ flow: 15_600 }, [max, limit('flow', 'min', 15_000, 'cfs')]).flow).toBe(
+      '15,600 cfs · 600 above limit 15,000 · close to limit 20,000',
+    );
+  });
+
+  it('gives both reasons for a set-aside forecast that is also close to the limit (#168)', () => {
+    const readout = (cfs: number) => {
+      const conditions = data();
+      const flow = toInternal('flow', cfs, 'cfs');
+      const asOf = '2026-10-26T12:15:00.000Z';
+      for (const p of conditions.forecast) {
+        p.values.flow = null;
+        p.provenance.flow = {
+          kind: 'observation',
+          asOf,
+          source: 'usgs',
+          withheld: 'forecastDisagrees',
+          setAside: { value: flow, asOf },
+        };
+      }
+      // The current hour has the measurement.
+      const first = conditions.forecast[0];
+      if (first) {
+        first.values.flow = toInternal('flow', 9000, 'cfs');
+        first.provenance.flow = { kind: 'observation', asOf, source: 'usgs' };
+      }
+      conditions.flowSetAside = [
+        {
+          gaugeRef: 'usgs:USGS-01170500',
+          issuedAt: asOf,
+          measured: toInternal('flow', 9000, 'cfs'),
+          measuredAt: asOf,
+          forecastForMeasurement: flow,
+          points: conditions.forecast.map((p) => ({ time: p.time, flow })),
+        },
+      ];
+      const m = model({
+        conditions,
+        ruleSet: { ...clubA, thresholds: [limit('flow', 'max', 20_000, 'cfs')] },
+      });
+      return [row(m, 'flow').readouts[HOUR_6], m.statuses[0]?.spans[1]?.words];
+    };
+    expect(readout(16_000)).toEqual([
+      "NWPS 16,000 cfs, doesn't match gauge, close to limit",
+      'Today 9 AM to 6:20 PM, flow forecast doesn’t match the gauge, flow forecast close to the limit',
+    ]);
+    expect(readout(14_000)).toEqual([
+      "NWPS 14,000 cfs, doesn't match gauge",
+      'Today 9 AM to 6:20 PM, flow forecast doesn’t match the gauge',
+    ]);
   });
 
   it('ignores a limit for another boat class', () => {
@@ -469,12 +534,20 @@ describe('meteogramModel status and windows', () => {
   it('turns the periods into spans, dawn to dusk, so they match the windows', () => {
     const m = model();
     const spans = m.statuses[0]?.spans ?? [];
-    expect(spans.map((s) => s.status)).toEqual(['outside', 'within', 'within', 'outside']);
+    expect(spans.map((s) => s.status)).toEqual([
+      'outside',
+      'probablyWithin',
+      'probablyWithin',
+      'outside',
+    ]);
     expect(spans[0]).toMatchObject({ from: 0, to: 6, words: 'Today 8 AM to 2 PM' });
     // Night is blank: today's span ends at dusk, and tomorrow's starts at dawn.
-    expect(spans[1]).toMatchObject({ from: 6, words: 'Today 2 PM to 6:20 PM' });
-    expect(spans[2]?.words).toBe('Tomorrow 6:49 AM to 6:18 PM');
-    // The within spans are the windows.
+    expect(spans[1]).toMatchObject({
+      from: 6,
+      words: 'Today 2 PM to 6:20 PM, flow forecast close to the limit',
+    });
+    expect(spans[2]?.words).toBe('Tomorrow 6:49 AM to 6:18 PM, flow forecast close to the limit');
+    // The probable spans are the windows.
     for (const [i, w] of m.windows.entries()) {
       expect(spans[i + 1]).toMatchObject({ from: w.from, to: w.to });
     }

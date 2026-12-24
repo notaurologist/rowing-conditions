@@ -108,15 +108,18 @@ describe('TimelineSection', () => {
   it('shows each status span by color alone, and in words for screen readers', () => {
     const { html, text } = render();
     expect(html).toContain('class="mg-status-outside"');
-    expect(html).toContain('class="mg-status-within"');
+    expect(html).toContain('class="mg-status-probablyWithin"');
     expect(text).not.toMatch(/Outside|Within/);
     expect(html).toMatch(
-      /role="img" aria-label="Club A status: outside Today 8 AM to 2 PM; within Today 2 PM to 6:20 PM; within Tomorrow 6:49 AM to 6:18 PM;/,
+      /role="img" aria-label="Club A status: outside Today 8 AM to 2 PM; probably within Today 2 PM to 6:20 PM, flow forecast close to the limit; probably within Tomorrow 6:49 AM to 6:18 PM, flow forecast close to the limit;/,
     );
   });
 
   it('marks the windows within the limits with edges, without words', () => {
-    const { html, text } = render();
+    // A limit the forecast isn't close to, so the windows are plainly within (#168).
+    const [flow, ...rest] = clubA.thresholds;
+    const roomy = flow && { ...flow, value: toInternal('flow', 20_000, 'cfs') };
+    const { html, text } = render({ ...clubA, thresholds: roomy ? [roomy, ...rest] : rest });
     expect(html).toContain('class="mg-window-edge"');
     expect(text).not.toContain('window');
   });
@@ -295,7 +298,10 @@ describe('TimelineSection set-aside flow forecast (#144)', () => {
   });
 
   it('draws nothing dashed without a set-aside forecast', () => {
-    const { html } = render();
+    // Its forecast is close to the limit, which is no reason to say it doesn't match the gauge (#168).
+    const { html, text } = render();
+    expect(html).toContain('mg-status-probablyWithin');
     expect(html).not.toContain('mg-line-set-aside');
+    expect(`${html} ${text}`).not.toMatch(/match (the )?gauge/);
   });
 });
