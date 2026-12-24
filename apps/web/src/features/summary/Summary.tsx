@@ -1,9 +1,12 @@
 import type { Conditions } from '../../lib/api.ts';
 import { tidyGaugeName } from '../../lib/format.ts';
+import { ALERTS_HEADING_ID } from '../conditions/ConditionsPanel.tsx';
 import type { LocationEvaluation } from '../timeline/evaluateLocation.ts';
+import { alertsLine } from './alertsLine.ts';
 import { summaryModel } from './summaryModel.ts';
 
-// The top of the main screen: the answer as the page's heading, and how sure.
+// The top of the main screen: the answer as the page's heading, any NWS alerts by
+// name, and how sure the answer is.
 export function Summary({
   conditions,
   evaluated,
@@ -18,6 +21,7 @@ export function Summary({
   onEditLimits: () => void;
 }) {
   const summary = summaryModel({ conditions, evaluated, alongside, now });
+  const alerts = alertsLine(conditions, now);
   // Where the answer's flow comes from: the rule set's own gauge, else the location's.
   const place =
     evaluated?.flowGauge?.name ??
@@ -33,6 +37,11 @@ export function Summary({
         </p>
         {/* Non-breaking spaces, so a time like "2 PM" never splits across lines. */}
         <h1 id="summary-heading">{summary.headline.replace(/ (?=[AP]M\b)/g, '\u00a0')}</h1>
+        {alerts && (
+          <a className="notice summary-alerts" href={`#${ALERTS_HEADING_ID}`}>
+            {alerts}
+          </a>
+        )}
         {summary.detail.length > 0 && <p className="summary-detail">{summary.detail.join(' ')}</p>}
         {summary.caveat && <p className="summary-caveat">{summary.caveat}</p>}
         {summary.others.length > 0 && (

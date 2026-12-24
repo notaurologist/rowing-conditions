@@ -607,6 +607,11 @@ No secrets in code or fixtures.
       - The forecast stops: "Within limits now, until 8 AM, when the forecast ends".
     - **When any part of that is only probable:** one line saying why ("The flow forecast doesn't match the gauge.", decision 0020; "The gauge can't confirm the flow forecast.", decision 0037; "The flow forecast is close to the limit.", decision 0036), with a sentence for each that applies. Another rule set's sentence carries each reason the line doesn't already give. The words for each `DoubtReason` are in `features/timeline/doubtCopy.ts`; a new reason needs an entry there.
     - **The caveat** that forecasts can be wrong, with every answer.
+
+    `alertsLine` writes **the alerts line** directly under the `<h1>`, with or without limits (#171, decision 0038). It never affects the answer:
+    - Names come from `activeAlertNames` in core: alerts whose `ends` hasn't passed, most severe first (unknown severity last), each name once. One that starts later is included.
+    - It is left out only when a check less than an hour old found none. Otherwise: "NWS alerts, as of 3 h ago: …" for a stale list or a check over an hour old, "Couldn't check for new NWS alerts (last checked 3 h ago)" for a stale list with none to name, "NWS alerts last checked 5 h ago" for an old check with none to name, and "NWS alerts couldn't be loaded" for a failed request.
+    - The whole box is a plain link to the "Weather alerts" heading (`#weather-alerts`), which has `tabIndex={-1}` so the browser moves focus there as well as scrolling.
   - **The meteogram.**
   - **Current conditions.**
 

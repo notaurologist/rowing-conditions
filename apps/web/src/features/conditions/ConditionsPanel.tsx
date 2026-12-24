@@ -10,6 +10,9 @@ import {
   todaysDaylight,
 } from './conditionRows.ts';
 
+/** The "Weather alerts" heading, which the line under the headline links to. */
+export const ALERTS_HEADING_ID = 'weather-alerts';
+
 interface Props {
   conditions: Conditions;
   units: DisplaySystem;
@@ -200,7 +203,10 @@ export function ConditionsPanel({ conditions, units, now, waterTempNeeded = fals
       <h3>Daylight today</h3>
       <Daylight conditions={conditions} now={now} />
 
-      <h3>Weather alerts</h3>
+      {/* The alerts line under the headline links here; tabIndex lets it take focus too. */}
+      <h3 id={ALERTS_HEADING_ID} tabIndex={-1}>
+        Weather alerts
+      </h3>
       <Alerts conditions={conditions} now={now} />
     </section>
   );

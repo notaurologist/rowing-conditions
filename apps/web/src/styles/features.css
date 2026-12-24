@@ -840,6 +840,22 @@
   font-size: var(--text-3xl);
 }
 
+/* NWS alerts by name, linking to their details. A whole box to tap, neutral in color: it
+   reports what NWS issued and isn't a status. */
+.summary-alerts {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#weather-alerts {
+  scroll-margin-top: var(--space-4);
+}
+
 .summary-detail {
   margin: var(--space-3) 0 0;
   font-size: var(--text-lg);
@@ -1050,4 +1066,8 @@ button.danger {
   margin: var(--space-1) 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
+}
+
+.summary-alerts + .summary-caveat {
+  margin-top: var(--space-2);
 }

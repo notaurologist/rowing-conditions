@@ -18,3 +18,4 @@ After 0026, the app is a personal tool. The main screen had grown: a "Dawn to du
 ## Outcome
 - 2026-10-28: Built in #148 and kept. The wind map (#149) was added under the chart the same day.
 - 2026-12-16: Two sentences in DOMAIN.md still described notes #148 removed; found by #156 and removed in #157, as Jason decided on #154.
+- 2026-12-24: One line added under the headline, naming active NWS alerts (#171, 0038).
