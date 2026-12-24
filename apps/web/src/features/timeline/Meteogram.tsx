@@ -1,12 +1,13 @@
 import { scaleLinear } from '@visx/scale';
 import { Area, LinePath } from '@visx/shape';
 import { type PointerEvent, type ReactNode, useState } from 'react';
-import type {
-  MeteogramLimit,
-  MeteogramModel,
-  MeteogramPoint,
-  MeteogramRow,
-  StatusStrip,
+import {
+  type MeteogramLimit,
+  type MeteogramModel,
+  type MeteogramPoint,
+  type MeteogramRow,
+  readoutHour,
+  type StatusStrip,
 } from './meteogramModel.ts';
 import { readoutSide } from './readoutPlacement.ts';
 
@@ -287,12 +288,13 @@ export function Meteogram({
   below?: (hour: number) => ReactNode; // follows the readout's hour (the wind map)
 }) {
   const n = model.hours.length;
-  const [sel, setSel] = useState(model.defaultHour);
+  const [chosen, setChosen] = useState<string | null>(null); // the picked hour's time
   if (n === 0) return <p>No forecast values are available for this location.</p>;
-  const hour = Math.min(sel, n - 1);
+  const hour = readoutHour(model, chosen);
+  const choose = (index: number) => setChosen(model.hours[index]?.time ?? null);
   const track = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    setSel(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - box.left) / box.width) * n))));
+    choose(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - box.left) / box.width) * n))));
   };
 
   return (
@@ -388,7 +390,7 @@ export function Meteogram({
             max={n - 1}
             step={1}
             value={hour}
-            onChange={(e) => setSel(Number(e.target.value))}
+            onChange={(e) => choose(Number(e.target.value))}
           />
           <span className="mg-scrub-time">
             {model.hours[hour]?.label} · {model.hours[hour]?.light.toLowerCase()}

@@ -99,7 +99,20 @@ export interface MeteogramModel {
   windows: { from: number; to: number; probable?: boolean }[]; // probable: dashed
   days: { at: number; label: string }[];
   ticks: { at: number; label: string }[];
-  defaultHour: number;
+  defaultHour: number; // the next window, or the first hour without one
+}
+
+/**
+ * The hour the readout shows, as an index into `hours`. `chosen` is the time of the hour the
+ * person picked, not its index, so it stays on that hour when new data moves the hours along
+ * (#177). With none picked, or once that hour is no longer in the forecast, it is the next window.
+ */
+export function readoutHour(
+  { hours, defaultHour }: Pick<MeteogramModel, 'hours' | 'defaultHour'>,
+  chosen: string | null,
+): number {
+  const index = chosen === null ? -1 : hours.findIndex((h) => h.time === chosen);
+  return index === -1 ? defaultHour : index;
 }
 
 export interface MeteogramInput {

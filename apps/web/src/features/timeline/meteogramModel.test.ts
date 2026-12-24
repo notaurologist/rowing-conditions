@@ -17,6 +17,7 @@ import {
   fogWords,
   type MeteogramRow,
   meteogramModel,
+  readoutHour,
   windWords,
 } from './meteogramModel.ts';
 
@@ -557,6 +558,26 @@ describe('meteogramModel status and windows', () => {
   it('starts the readout at the next window', () => {
     expect(model().defaultHour).toBe(6);
     expect(model({ ruleSet: { ...clubA, boatClasses: [] } }).defaultHour).toBe(0);
+  });
+
+  describe('when new data moves the hours along (#177)', () => {
+    const before = model();
+    const after = { hours: before.hours.slice(10), defaultHour: 13 }; // loaded 10 hours later
+
+    it('stays on the hour the person picked', () => {
+      const picked = before.hours[20]?.time ?? '';
+      expect(readoutHour(before, picked)).toBe(20);
+      expect(readoutHour(after, picked)).toBe(10);
+    });
+
+    it('goes to the next window when none was picked', () => {
+      expect(readoutHour(before, null)).toBe(6);
+      expect(readoutHour(after, null)).toBe(13);
+    });
+
+    it('goes to the next window when the picked hour is no longer in the forecast', () => {
+      expect(readoutHour(after, before.hours[5]?.time ?? '')).toBe(13);
+    });
   });
 });
 
