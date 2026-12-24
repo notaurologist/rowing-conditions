@@ -68,6 +68,17 @@ function headline(
   return `${status} ${limits} ${dayPhrase(window.start, now, timeZone)}, ${clock(window.start)} to ${clock(window.end)}${probably}${ending}`;
 }
 
+/**
+ * The headline in two sizes. The main part is the time ("7 AM to 12 PM"), after what kind of
+ * answer it is, or "No hours within limits", before the hours it covers. Every word is kept.
+ */
+export function headlineParts(headline: string): { lead?: string; main: string; rest?: string } {
+  const [, lead, time] = /^((?:Probably within|Within) limits [^,]+), (.+)$/.exec(headline) ?? [];
+  if (lead && time) return { lead, main: time };
+  const [, none, rest] = /^(No hours .*within limits) (from dawn .+)$/.exec(headline) ?? [];
+  return none && rest ? { main: none, rest } : { main: headline };
+}
+
 function outlook(evaluated: LocationEvaluation, now: string) {
   return windowOutlook(evaluated.periods, evaluated.timeline.hours, now);
 }

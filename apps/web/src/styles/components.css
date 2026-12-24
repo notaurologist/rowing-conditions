@@ -1,12 +1,11 @@
 /*
  * Shared components. Features compose these instead of restyling controls themselves:
  *   button, button.primary, .link-button          actions
- *   .segmented (and .unit-toggle, .chips)         one choice from a few; aria-pressed marks it
+ *   .segmented (and .unit-toggle)                 one choice from a few; aria-pressed marks it
  *   .field, input, select                         form fields
  *   .field-hint, .field-error, .check             hint and error under a field, in words; a checkbox
  *   .notice, .notice-error                        messages; errors carry words, not just color
  *   .tag, .tag-warning                            small labels, such as qualifiers
- *   .status-within, .status-outside, .status-unknown  status words with their symbol
  *   .visually-hidden                              text for screen readers only
  */
 
@@ -14,10 +13,11 @@ button {
   font: inherit;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-md);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
   background: var(--paper);
   color: var(--ink);
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
@@ -61,20 +61,16 @@ button.primary:hover:not(:disabled) {
 .segmented,
 .unit-toggle {
   display: inline-flex;
-  gap: 2px;
   margin: 0;
-  padding: 2px;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-md);
+  padding: 0;
+  border: 1.5px solid var(--ink);
   background: var(--paper);
 }
 
 .segmented button,
 .unit-toggle button {
-  min-height: 32px;
   padding: 2px var(--space-3);
   border: 0;
-  border-radius: 6px;
   background: transparent;
   color: var(--ink-2);
   font-size: var(--text-sm);
@@ -83,29 +79,6 @@ button.primary:hover:not(:disabled) {
 .segmented button[aria-pressed="true"],
 .unit-toggle button[aria-pressed="true"] {
   background: var(--ink);
-  color: var(--paper);
-  font-weight: 600;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.chips button {
-  min-height: 36px;
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  font-size: var(--text-sm);
-}
-
-.chips button[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
   color: var(--paper);
   font-weight: 600;
 }
@@ -129,8 +102,8 @@ select {
   font: inherit;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-md);
+  border: 1.5px solid var(--ink-2);
+  border-radius: 0;
   background: var(--paper);
   color: var(--ink);
 }
@@ -175,16 +148,14 @@ select:hover {
   ::picker(select) {
     margin-top: var(--space-1);
     padding: var(--space-1);
-    border: 1px solid var(--hair);
-    border-radius: var(--radius-md);
+    border: 1.5px solid var(--ink);
     background: var(--paper);
     color: var(--ink);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
   }
 
   option {
+    min-height: var(--control-height);
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
   }
 
   option:hover,
@@ -198,19 +169,19 @@ select:hover {
 }
 
 .field > .field-hint {
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: var(--text-sm);
   font-weight: 400;
 }
 
 .field-error {
-  color: var(--outside-ink);
+  color: var(--problem);
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
 input[aria-invalid="true"] {
-  border-color: var(--over);
+  border-color: var(--problem);
 }
 
 .check {
@@ -229,8 +200,6 @@ input[aria-invalid="true"] {
 
 .notice {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -243,45 +212,26 @@ input[aria-invalid="true"] {
 }
 
 .notice-error {
-  border-color: var(--over-fill);
-  background: var(--outside-bg);
-  color: var(--ink);
+  border: 1.5px solid var(--problem);
 }
 
 .notice-error strong {
-  color: var(--outside-ink);
+  color: var(--problem);
 }
 
 .tag {
   display: inline-block;
   margin-left: var(--space-2);
   padding: 0 var(--space-2);
-  border: 1px solid var(--hair);
-  border-radius: 999px;
+  border: 1px solid var(--ink-2);
   color: var(--ink-2);
   font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .tag-warning {
-  border-color: var(--over-fill);
-  background: var(--outside-bg);
-  color: var(--outside-ink);
-}
-
-.status-within {
-  color: var(--within-ink);
-  font-weight: 600;
-}
-
-.status-outside {
-  color: var(--outside-ink);
-  font-weight: 600;
-}
-
-.status-unknown {
-  color: var(--ink-2);
-  font-weight: 600;
+  border-color: var(--problem);
+  color: var(--problem);
 }
 
 .visually-hidden {

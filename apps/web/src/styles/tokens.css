@@ -1,61 +1,87 @@
 /*
- * Design tokens: the only place colors, type, spacing and radii are defined.
- * Components and features use these by role, never raw values.
+ * Design tokens: the only place colors, type and spacing are defined. Components and features
+ * use these by role, never raw values. The look is decision 0039; docs/ARCHITECTURE.md, "Design
+ * tokens", describes the roles.
  *
- * Color roles (validated with the dataviz palette checks for contrast and color-vision
- * deficiency, light and dark; see docs/ARCHITECTURE.md, "Design tokens"):
- *   paper, surface, ink, ink-2, muted, hair  the page: background, panels, text, rules
- *   accent                                   links, focus, the selected control
- *   water, room                              river flow and the room left before a limit
- *   wind, gust-fill, gust-edge, rain         weather series
- *   over, over-fill                          past a limit (always paired with words)
- *   within*, outside*, unknown*              status labels (with words, except the meteogram strip)
- *   twilight, night                          light-level shading, darker means darker
+ *   paper, surface, ink, ink-2, hair    the page: background, panels, text, rules
+ *   accent                              links, focus
+ *   block, block-ink, block-ink-2       the headline's block; never depends on the status
+ *   over                                past a limit: line, hatching, words
+ *   problem                             errors, warnings and destructive actions, always in words
+ *   strip-*                             the status strip's colors
+ *   <row>, <row>-night, <row>-line      each reading's band, its shade at night, its marks
+ *
+ * Text on every band, day and night, has a contrast of at least 4.5, and lines at least 3, in
+ * both themes. Check them again when a value changes.
  */
 
 :root {
   color-scheme: light;
 
-  --paper: #fcfbf8;
-  --surface: #f4f2ec;
-  --ink: #1d1f22;
-  --ink-2: #4b5058;
-  --muted: #6b7078;
-  --hair: #dedbd3;
+  --paper: #f7f8fb;
+  --surface: #e9ecf4;
+  --ink: #1e2130;
+  --ink-2: #434757;
+  --hair: #c3c8d6;
 
-  --accent: #2563a8;
+  --accent: #1f5596;
 
-  --water: #2563a8;
-  --room: #dce7f3;
-  --wind: #3d4148;
-  --gust-fill: #e3e5e8;
-  --gust-edge: #8a9097;
-  --rain: #7fa7d1;
+  --block: #304b73;
+  --block-ink: #ffffff;
+  --block-ink-2: #dde9f9;
 
-  --over: #c4402f;
-  --over-fill: #f3cfc8;
+  --over: #7b0f2e;
+  --problem: #7b0f2e;
 
-  --within: #2f8a6c;
-  --within-bg: #e1efe8;
-  --within-ink: #1f6a52;
-  --outside-bg: #f6d9d1;
-  --outside-ink: #9c3324;
-  --unknown: #8b9099;
-  --unknown-bg: #ebeae6;
+  --strip-within: #2f8a6c;
+  --strip-probable: #a5cdbf;
+  --strip-outside: #e4aea6;
+  --strip-unknown: #c9ccd4;
 
-  --daylight: transparent;
-  --twilight: #f3f1eb;
-  --night: #e9e6de;
+  --flow: #cde2fa;
+  --flow-night: #c4dbf5;
+  --flow-line: #154d8c;
+  --flow-area: #91bae8;
+
+  --gauge: #d5dcea;
+  --gauge-night: #cbd4e4;
+  --gauge-line: #2b4a78;
+  --gauge-area: #a6b8d6;
+
+  --wind: #e1dcf3;
+  --wind-night: #dad4ee;
+  --wind-line: #3e316d;
+  --gust-fill: #c0b2d2;
+  --gust-line: #624581;
+
+  --air: #f9ded1;
+  --air-night: #f4d7c8;
+  --air-line: #234d63;
+
+  --water: #dce8cc;
+  --water-night: #d2e0c0;
+  --water-line: #3b5a1e;
+
+  --combined: #e6e2dc;
+  --combined-night: #ddd8d0;
+  --combined-line: #3d4a4f;
+
+  --rain: #cbe6e5;
+  --rain-night: #c2dfdf;
+  --rain-line: #115d65;
 
   --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* The headline and big numbers. Only weight 600 is included. */
+  --font-display: "Barlow Condensed", "Avenir Next Condensed", "Arial Narrow", var(--font-sans);
   --text-xs: 0.75rem; /* 12px */
+  --text-label: 0.8125rem; /* 13px, limit labels */
   --text-sm: 0.875rem; /* 14px */
   --text-md: 1.0625rem; /* 17px, body */
-  --text-lg: 1.1875rem; /* 19px */
-  --text-xl: 1.5rem; /* 24px */
-  --text-2xl: 1.875rem; /* 30px */
-  --text-3xl: 2.375rem; /* 38px */
-  --leading-tight: 1.15;
+  --text-xl: 1.625rem; /* 26px */
+  --text-value: 1.75rem; /* 28px, a row's value */
+  --text-value-lg: 2.5rem; /* 40px, the flow */
+  --text-answer: 2.875rem; /* 46px, the headline's time */
+  --leading-tight: 1.05;
   --leading-body: 1.45;
 
   --space-1: 4px;
@@ -66,11 +92,8 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 14px;
-
-  --control-height: 40px;
+  --gutter: 16px; /* the page's side margin, which bands and the headline's block run into */
+  --control-height: 44px;
   --page-width: 1180px;
 }
 
@@ -78,35 +101,56 @@
   :root {
     color-scheme: dark;
 
-    --paper: #141518;
-    --surface: #1b1d21;
-    --ink: #ecebe7;
-    --ink-2: #c6c7c3;
-    --muted: #9a9ea5;
-    --hair: #2e3136;
+    --paper: #25293b;
+    --surface: #323750;
+    --ink: #f7f5f2;
+    --ink-2: #d9dbe3;
+    --hair: #565b70;
 
-    --accent: #4f8fd8;
+    --accent: #97c9fd;
 
-    --water: #4f8fd8;
-    --room: #1d2b3d;
-    --wind: #c9ccd1;
-    --gust-fill: #2a2e35;
-    --gust-edge: #8c929b;
-    --rain: #4f7fb5;
+    --block: #2d3655;
+    --block-ink: #f7f5f2;
+    --block-ink-2: #c7cedb;
 
-    --over: #e0654f;
-    --over-fill: #4a2620;
+    --over: #f5da75;
+    --problem: #f5da75;
 
-    --within: #3fb08a;
-    --within-bg: #173128;
-    --within-ink: #8fd6b8;
-    --outside-bg: #46241e;
-    --outside-ink: #f2a89a;
-    --unknown: #8b9099;
-    --unknown-bg: #24272c;
+    --strip-within: #3fb08a;
+    --strip-probable: #3c7768;
+    --strip-outside: #8a4f4e;
+    --strip-unknown: #5a5f71;
 
-    --daylight: transparent;
-    --twilight: #1a1c20;
-    --night: #0c0d0f;
+    --flow: #1e5084;
+    --flow-night: #1b4775;
+    --flow-line: #a9d7fe;
+    --flow-area: #3673b3;
+
+    --gauge: #3b4b6b;
+    --gauge-night: #344360;
+    --gauge-line: #c3d3ee;
+    --gauge-area: #566c96;
+
+    --wind: #594371;
+    --wind-night: #4f3b65;
+    --wind-line: #f7f5f2;
+    --gust-fill: #7b6397;
+    --gust-line: #d3c1eb;
+
+    --air: #743b3c;
+    --air-night: #673535;
+    --air-line: #f6bdbe;
+
+    --water: #42552f;
+    --water-night: #3a4b29;
+    --water-line: #c5e0a0;
+
+    --combined: #524e50;
+    --combined-night: #494547;
+    --combined-line: #dfe3ec;
+
+    --rain: #1b5959;
+    --rain-night: #184f4f;
+    --rain-line: #99d4d3;
   }
 }

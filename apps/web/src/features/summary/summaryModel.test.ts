@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import montague from '../../../test/fixtures/conditions-montague.json' with { type: 'json' };
 import type { Conditions } from '../../lib/api.ts';
 import { evaluateLocation } from '../timeline/evaluateLocation.ts';
-import { summaryModel } from './summaryModel.ts';
+import { headlineParts, summaryModel } from './summaryModel.ts';
 
 const NOW = '2026-10-26T12:35:00.000Z'; // 8:35 AM in Turners Falls
 const location: SavedLocation = {
@@ -73,6 +73,30 @@ function summary(
 
 // The recorded forecast settles at 3,090 cfs, close to Club A's 3,100, so its windows are probable
 // (#168). Plain ones are under "window endings".
+describe('headlineParts', () => {
+  it('splits the time from the answer', () => {
+    expect(headlineParts('Within limits tomorrow, 7 AM to 12 PM')).toEqual({
+      lead: 'Within limits tomorrow',
+      main: '7 AM to 12 PM',
+    });
+    expect(headlineParts('Probably within limits now, until 2 PM, then unknown')).toEqual({
+      lead: 'Probably within limits now',
+      main: 'until 2 PM, then unknown',
+    });
+  });
+
+  it('splits an answer with no hours from the time it covers', () => {
+    const rest = 'from dawn to dusk in the next 48 hours';
+    for (const main of ['No hours within limits', 'No hours known to be within limits'])
+      expect(headlineParts(`${main} ${rest}`)).toEqual({ main, rest });
+  });
+
+  it('leaves any other headline whole, even with a comma in a rule set’s name', () => {
+    const text = 'Within, the club has no limits for All boats yet';
+    expect(headlineParts(text)).toEqual({ main: text });
+  });
+});
+
 describe('summaryModel headline', () => {
   it('names the next window', () => {
     expect(summary().headline).toBe('Probably within limits today, 2 PM to 6:20 PM');

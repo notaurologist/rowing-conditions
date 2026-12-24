@@ -18,6 +18,7 @@ import {
   type MeteogramRow,
   meteogramModel,
   readoutHour,
+  readoutText,
   windWords,
 } from './meteogramModel.ts';
 
@@ -97,6 +98,13 @@ const row = (m: ReturnType<typeof model>, id: MeteogramRow['id']) => {
   const found = m.rows.find((r) => r.id === id);
   if (!found) throw new Error(`no ${id} row`);
   return found;
+};
+
+// A row's readout for an hour, in one line.
+const said = (r: MeteogramRow, hour: number) => {
+  const readout = r.readouts[hour];
+  if (!readout) throw new Error(`no hour ${hour}`);
+  return readoutText(readout);
 };
 
 describe('meteogramModel rows', () => {
@@ -237,14 +245,14 @@ describe('meteogramModel limits', () => {
   it('rounds each scale to steps of 1, 2 or 5, so its top and bottom read cleanly', () => {
     const m = model();
     expect(row(m, 'flow').domain).toEqual([3000, 4000]);
-    expect(row(m, 'wind').domain).toEqual([0, 25]);
+    expect(row(m, 'wind').domain).toEqual([0, 20]);
     expect(row(m, 'airTemp').domain).toEqual([10, 80]);
   });
 
-  it('starts flow, wind and rain at zero or above, and gives wind room for its arrows', () => {
+  it('starts flow, wind and rain at zero or above, and fits the gust limit', () => {
     const m = model();
     expect(row(m, 'wind').domain[0]).toBe(0);
-    expect(row(m, 'wind').domain[1]).toBeGreaterThanOrEqual(15 * 1.3);
+    expect(row(m, 'wind').domain[1]).toBeGreaterThan(15);
     expect(row(m, 'flow').domain[0]).toBeGreaterThanOrEqual(0);
   });
 });
@@ -280,12 +288,12 @@ describe('meteogramModel measurements and readouts', () => {
 
   it('reads out every row at an hour, with the margin to its limit', () => {
     const m = model();
-    expect(row(m, 'flow').readouts[6]).toBe('3,090 cfs · 10 under · close to limit');
-    expect(row(m, 'flow').readouts[0]).toBe('3,230 cfs · 130 over');
-    expect(row(m, 'wind').readouts[6]).toBe('6, gusts 12 mph · 3 under · from W');
-    expect(row(m, 'airTemp').readouts[6]).toBe('65 °F · 30 above');
-    expect(row(m, 'airTemp').readouts[0]).toBe('26 °F · 9 below');
-    expect(row(m, 'rain').readouts[6]).toBe('2%');
+    expect(said(row(m, 'flow'), 6)).toBe('3,090 cfs · 10 under · close to limit');
+    expect(said(row(m, 'flow'), 0)).toBe('3,230 cfs · 130 over');
+    expect(said(row(m, 'wind'), 6)).toBe('6, gusts 12 mph · 3 under · from W');
+    expect(said(row(m, 'airTemp'), 6)).toBe('65 °F · 30 above');
+    expect(said(row(m, 'airTemp'), 0)).toBe('26 °F · 9 below');
+    expect(said(row(m, 'rain'), 6)).toBe('2%');
   });
 
   it('marks a measured current hour followed by forecasts, and reads it out as measured', () => {
@@ -302,8 +310,8 @@ describe('meteogramModel measurements and readouts', () => {
     const flow = row(model({ conditions }), 'flow');
     expect(flow.series[0]?.points[0]).toMatchObject({ value: 1860, measured: true });
     expect(flow.series[0]?.points[1]?.measured).toBeUndefined();
-    expect(flow.readouts[0]).toBe('1,860 cfs measured · 1,240 under');
-    expect(flow.readouts[1]).not.toContain('measured');
+    expect(said(flow, 0)).toBe('1,860 cfs · measured · 1,240 under');
+    expect(said(flow, 1)).not.toContain('measured');
     expect(row(model(), 'flow').series[0]?.points[0]?.measured).toBeUndefined();
   });
 
@@ -320,7 +328,7 @@ describe('meteogramModel measurements and readouts', () => {
     const conditions = data();
     const p = conditions.forecast[3];
     if (p) p.values.flow = null;
-    expect(row(model({ conditions }), 'flow').readouts[3]).toBe('no value');
+    expect(said(row(model({ conditions }), 'flow'), 3)).toBe('no value');
   });
 });
 
@@ -358,8 +366,8 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
     const m = meteogramModel({ conditions, location, units: 'us', now: NOW, evaluated });
     return {
       status: evaluated?.timeline.hours[HOUR_6]?.status,
-      flow: row(m, 'flow').readouts[HOUR_6],
-      wind: row(m, 'wind').readouts[HOUR_6],
+      flow: said(row(m, 'flow'), HOUR_6),
+      wind: said(row(m, 'wind'), HOUR_6),
     };
   }
   const windLimits = [limit('windSpeed', 'max', 10, 'mph'), limit('windGust', 'max', 20, 'mph')];
@@ -460,14 +468,14 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
         conditions,
         ruleSet: { ...clubA, thresholds: [limit('flow', 'max', 20_000, 'cfs')] },
       });
-      return [row(m, 'flow').readouts[HOUR_6], m.statuses[0]?.spans[1]?.words];
+      return [said(row(m, 'flow'), HOUR_6), m.statuses[0]?.spans[1]?.words];
     };
     expect(readout(16_000)).toEqual([
-      "NWPS 16,000 cfs, doesn't match gauge, close to limit",
+      '16,000 cfs · NWPS forecast · close to limit',
       'Today 9 AM to 6:20 PM, flow forecast doesn’t match the gauge, flow forecast close to the limit',
     ]);
     expect(readout(14_000)).toEqual([
-      "NWPS 14,000 cfs, doesn't match gauge",
+      '14,000 cfs · NWPS forecast',
       'Today 9 AM to 6:20 PM, flow forecast doesn’t match the gauge',
     ]);
   });
@@ -485,7 +493,7 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
         ruleSet: { ...clubA, thresholds: [limit('flow', 'max', 20_000, 'cfs')] },
       });
       expect(JSON.stringify(m)).not.toMatch(/match (the )?gauge/);
-      return [row(m, 'flow').readouts[HOUR_6], m.statuses[0]?.spans[0]?.words];
+      return [said(row(m, 'flow'), HOUR_6), m.statuses[0]?.spans[0]?.words];
     };
     expect(show(10_000)).toEqual([
       "10,000 cfs · 10,000 under · gauge can't confirm",
@@ -553,9 +561,11 @@ describe('meteogramModel when current weather is the forecast (#163)', () => {
     first.values.windGust = toInternal('windGust', 12, 'mph');
     const measured = { kind: 'observation', asOf: NOW, source: 'nws' } as const;
     first.provenance.windSpeed = measured;
-    expect(row(model({ conditions }), 'wind').readouts[0]).toContain('5 measured, gusts 12 mph ·');
+    expect(said(row(model({ conditions }), 'wind'), 0)).toContain(
+      '5, gusts 12 mph · speed measured ·',
+    );
     first.provenance.windGust = measured;
-    expect(row(model({ conditions }), 'wind').readouts[0]).toContain('5, gusts 12 mph measured ·');
+    expect(said(row(model({ conditions }), 'wind'), 0)).toContain('5, gusts 12 mph · measured ·');
   });
 });
 
@@ -731,8 +741,8 @@ describe('meteogramModel with a rule set that names its flow gauge', () => {
     const value = (r: MeteogramRow, i: number) => r.series[0]?.points[i]?.value ?? 0;
     expect(value(flow, 5)).toBeCloseTo(value(own, 5) * 2, -1);
     expect(flow.observed?.label).toBe('9,000 measured 8:15 AM');
-    expect(flow.sub).toBe('cfs, limit 3,100 · gauge: North River at Shattuckville, MA');
-    expect(own.sub).toBe('cfs, limit 3,100');
+    expect(flow.sub).toBe('gauge: North River at Shattuckville, MA');
+    expect(own.sub).toBe('');
   });
 
   it('shows flow at a weather-only location instead of saying it has no gauge', () => {
@@ -809,11 +819,11 @@ describe('fog and dew point (#42)', () => {
     expect(m.hours[4]?.fog.state).toBe('none');
     expect(m.hours[5]?.fog).toEqual({ state: 'fog', text: 'Areas of freezing fog' });
     expect(m.hours[10]?.fog.state).toBe('unknown');
-    expect(row(m, 'airTemp').readouts[5]).toMatch(/· 4° above dew point$/);
+    expect(said(row(m, 'airTemp'), 5)).toMatch(/· 4° above dew point$/);
   });
 
   it('leaves the gap out when there is no dew point', () => {
-    expect(row(model(), 'airTemp').readouts[5]).not.toContain('dew point');
+    expect(said(row(model(), 'airTemp'), 5)).not.toContain('dew point');
   });
 });
 

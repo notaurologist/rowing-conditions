@@ -25,8 +25,8 @@ import { dayLabel, formatClock } from './periodCopy.ts';
 
 // The rowing meteogram: every element on one 48-hour axis, each in its customary form.
 // River flow is a hydrograph, wind a band from sustained speed to gusts with direction arrows,
-// air and water temperature lines, rain chance bars. Each limit is a line, and the space
-// between the forecast and the limit is filled (Playfair's balance chart). This module turns
+// air and water temperature lines, rain chance bars. Each limit is a line, and the part
+// past it is hatched. This module turns
 // a /conditions response and its evaluation into what the chart draws; it does no rendering.
 // Positions along the time axis are in hours from the start of the first forecast hour.
 
@@ -66,7 +66,7 @@ export type RowId =
 export interface MeteogramRow {
   id: RowId;
   label: string;
-  sub: string; // unit and limit in words, under the label
+  sub: string; // what the marks are, when they need saying, and a named gauge; often empty
   kind: 'line' | 'band' | 'bars' | 'message';
   message?: string;
   unit: string;
@@ -76,7 +76,24 @@ export interface MeteogramRow {
   arrows?: { index: number; degrees: number }[];
   // offScale: the measurement is far outside the forecast's range and is drawn at the edge.
   observed?: { value: number; at: number; label: string; offScale?: 'above' | 'below' };
-  readouts: string[]; // one per hour
+  readouts: Readout[]; // one per hour
+}
+
+/** A row's value for one hour, shown above its plot. */
+export interface Readout {
+  value: string; // "3,090 cfs", "6, gusts 12 mph", "no value"
+  notes: ReadoutNote[]; // the margin to the limit, reasons for doubt, wind direction
+}
+
+export interface ReadoutNote {
+  text: string;
+  // outside: the value fails a limit. doubt: a reason the app doubts the value (decision 0020).
+  tone?: 'outside' | 'doubt';
+}
+
+/** The whole readout in one line: "3,090 cfs · 10 under · close to limit". */
+export function readoutText({ value, notes }: Readout): string {
+  return [value, ...notes.map((n) => n.text)].join(' · ');
 }
 
 export interface StatusStrip {
@@ -98,7 +115,7 @@ export interface MeteogramModel {
   // One strip per attached rule set, in the location's order. The selected one also drives the
   // limit lines and windows.
   statuses: StatusStrip[];
-  windows: { from: number; to: number; probable?: boolean }[]; // probable: dashed
+  windows: { from: number; to: number; probable?: boolean }[]; // probable: probably within
   days: { at: number; label: string }[];
   ticks: { at: number; label: string }[];
   defaultHour: number; // the next window, or the first hour without one
@@ -164,13 +181,13 @@ function measuredThenForecast(forecast: readonly ForecastPoint[], metric: Metric
 }
 
 // The scale for a row: data, limits and the measurement all fit, padded so lines clear the edges.
-function domainOf(values: number[], floorAtZero: boolean, headroom = 1): [number, number] {
+function domainOf(values: number[], floorAtZero: boolean): [number, number] {
   if (values.length === 0) return [0, 1];
   let lo = Math.min(...values);
   let hi = Math.max(...values);
   const pad = Math.max((hi - lo) * 0.12, Math.abs(hi) * 0.02, 1);
   lo -= pad;
-  hi = hi + pad + (hi - lo) * (headroom - 1);
+  hi += pad;
   if (floorAtZero) lo = Math.max(0, lo);
   return niceDomain(lo, hi);
 }
@@ -439,7 +456,7 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
       series: [],
       limits: [],
       domain: [0, 1] as [number, number],
-      readouts: forecast.map(() => ''),
+      readouts: [],
       unit: symbol,
     };
 
@@ -545,7 +562,6 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
         : domainOf(
             [...base, ...(observed && !observed.offScale ? [observed.value] : [])],
             spec.id === 'flow' || spec.id === 'wind',
-            spec.id === 'wind' ? 1.35 : 1,
           );
 
     const main = series.find((s) => s.role === 'main');
@@ -574,61 +590,63 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
     };
     const direction = forecast.map((p) => p.values.windDirection);
 
-    const readouts = forecast.map((_, i) => {
+    const readouts = forecast.map((_, i): Readout => {
       const v = main?.points[i]?.value ?? null;
-      const measured = main?.points[i]?.measured ? ' measured' : '';
+      const measured = main?.points[i]?.measured === true;
       const gap = marginAt(i);
-      const margin = gap ? marginWords(gap, unit, limits) : null;
+      const notes: ReadoutNote[] = [];
+      const margin = () => {
+        if (!gap) return;
+        const text = marginWords(gap, unit, limits);
+        notes.push(gap.passes ? { text } : { text, tone: 'outside' });
+      };
       if (spec.id === 'wind') {
         const g = gust?.points[i]?.value ?? null;
-        if (v === null && g === null) return 'no value';
+        if (v === null && g === null) return { value: 'no value', notes };
         const speed = v === null ? '–' : fmt(v, unit);
         // A station often reports no gust, which leaves the forecast's beside a measured speed.
-        const amount =
-          g === null
-            ? `${speed} ${symbol}${measured}`
-            : measured && !gust?.points[i]?.measured
-              ? `${speed} measured, gusts ${fmt(g, unit)} ${symbol}`
-              : `${speed}, gusts ${fmt(g, unit)} ${symbol}${measured}`;
-        const parts = [amount];
-        if (margin) parts.push(margin);
+        if (measured) {
+          const gustToo = g === null || gust?.points[i]?.measured;
+          notes.push({ text: gustToo ? 'measured' : 'speed measured' });
+        }
+        margin();
         const d = direction[i];
-        if (typeof d === 'number' && v !== 0) parts.push(`from ${compassPoint(d)}`);
-        return parts.join(' · ');
+        if (typeof d === 'number' && v !== 0) notes.push({ text: `from ${compassPoint(d)}` });
+        const gusts = g === null ? '' : `, gusts ${fmt(g, unit)}`;
+        return { value: `${speed}${gusts} ${symbol}`, notes };
       }
       if (v === null) {
         const f = doubtful?.points[i]?.value;
-        if (typeof f !== 'number') return 'no value';
+        if (typeof f !== 'number') return { value: 'no value', notes };
+        notes.push({ text: 'NWPS forecast', tone: 'doubt' });
         const close = closeAt(i, null);
-        return `NWPS ${fmt(f, unit)} ${symbol}, doesn't match gauge${close ? `, ${close}` : ''}`;
+        if (close) notes.push({ text: close, tone: 'doubt' });
+        return { value: `${fmt(f, unit)} ${symbol}`, notes };
       }
-      const amount =
-        unit === 'percent' ? `${fmt(v, unit)}%` : `${fmt(v, unit)} ${symbol}${measured}`;
-      const parts = [amount];
-      if (margin) parts.push(margin);
+      if (measured) notes.push({ text: 'measured' });
+      margin();
       // The gauge's latest reading is flagged or null, so nothing says whether they match (#169).
       if (spec.id === 'flow' && forecast[i]?.provenance.flow?.unconfirmed)
-        parts.push("gauge can't confirm");
+        notes.push({ text: "gauge can't confirm", tone: 'doubt' });
       const close = closeAt(i, gap);
-      if (close) parts.push(close);
+      if (close) notes.push({ text: close, tone: 'doubt' });
       if (spec.id === 'airTemp') {
         const air = forecast[i]?.values.airTemp;
         const dew = forecast[i]?.values.dewPoint;
         if (typeof air === 'number' && typeof dew === 'number')
-          parts.push(dewPointGapWords(air - dew, unit === 'degC' ? 'degC' : 'degF'));
+          notes.push({ text: dewPointGapWords(air - dew, unit === 'degC' ? 'degC' : 'degF') });
       }
-      return parts.join(' · ');
+      return {
+        value: unit === 'percent' ? `${fmt(v, unit)}%` : `${fmt(v, unit)} ${symbol}`,
+        notes,
+      };
     });
 
-    const words = limits.map((l) => l.label).join(', ');
-    const sub =
-      spec.id === 'rain'
-        ? words
-          ? `percent, ${words}`
-          : 'percent, no limit'
-        : spec.id === 'wind'
-          ? `${symbol}, sustained to gusts${words ? `; ${words}` : ''}`
-          : `${symbol}${words ? `, ${words}` : ''}${spec.id === 'flow' && flowGauge ? ` · gauge: ${flowGauge.name}` : ''}${doubtful ? " · dashed: NWPS forecast, doesn't match the gauge" : ''}`;
+    const sub = [
+      ...(gust ? ['speed to gusts'] : []),
+      ...(spec.id === 'flow' && flowGauge ? [`gauge: ${flowGauge.name}`] : []),
+      ...(doubtful ? ["dashed: NWPS forecast, doesn't match the gauge"] : []),
+    ].join(' · ');
 
     return {
       id: spec.id,
