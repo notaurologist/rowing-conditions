@@ -26,7 +26,7 @@ Defaults chosen while building, which Jason can change:
 - **The selected hour's line** is at the start of its hour, in line with the clock's numbers. In the mockup it was half an hour later, next to "now".
 - **The slider** is one native range input laid invisibly over the selected hour's words, for the keyboard and VoiceOver.
 - **Moving the mouse over the chart** no longer changes the hour. It takes a click or a drag.
-- **Trends** ("Rising 120 cfs per hour") moved behind the tap with the times they are worked out from.
+- **Trends** ("Rising 120 cfs per hour") moved behind the tap with the times they are worked out from. Reversed the same day; see Outcome.
 - **"Old"** uses the maximum ages the limits already use.
 - **Probably within** has a darker edge in light mode, because the approved blue alone is 2.6 to 1 against the page.
 
@@ -37,3 +37,4 @@ Defaults chosen while building, which Jason can change:
 
 ## Outcome
 - 2026-12-24: Built in #185.
+- 2026-12-24: Jason had the flow and gauge height trends put back in view, below their values. A fast rise matters to a rower, so it shouldn't need a tap.

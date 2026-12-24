@@ -51,7 +51,7 @@ Implications for all features and copy:
 - Air temperature.
 - Sunrise and sunset.
 - Active weather alerts, named in one line under the headline that links to the details below the readings (decision 0038).
-- Each reading is a name and a number on one line. Its source, time, trend and quality notes are behind one control. A gauge that can't be reached is named as that, not as a location without a gauge.
+- Each reading is a name and a number on one line, with the trend of flow and gauge height below. Its source, time and quality notes are behind one control. A gauge that can't be reached is named as that, not as a location without a gauge.
 
 ### 3. 48-hour timeline
 
