@@ -12,33 +12,38 @@ const render = (conditions = base(), units: 'us' | 'metric' = 'us', now = NOW) =
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'");
 
 describe('ConditionsPanel', () => {
-  it('shows each value with its source and local observation time', () => {
+  it('shows each value, and its source and local observation time behind one control', () => {
     const t = text(render());
-    expect(t).toContain('Water temperature53 °F');
+    expect(t).toContain('Water temperature 53 °F');
     expect(t).toContain(
-      'USGS gauge: CONNECTICUT RIVER NEAR NORTHFIELD, MA · Observed 9:45 PM (35 min ago)',
+      'USGS gauge: Connecticut River near Northfield, MA. Observed 9:45 PM (35 min ago)',
     );
     expect(t).toContain(
-      'NWS station: Orange Municipal Airport, 13.5 mi away · Observed 9:55 PM (25 min ago)',
+      'NWS station: Orange Municipal Airport, 13.5 mi away. Observed 9:55 PM (25 min ago)',
     );
+    const [readings = '', behind] = render().split('<details');
+    expect(text(readings)).not.toMatch(/USGS gauge|Orange Municipal|Observed/);
+    expect(behind).toContain('<summary>Where and when these were measured</summary>');
     expect(t).toContain('Times are local to the location (America/New_York)');
   });
 
   it('switches units when the preference changes', () => {
-    expect(text(render(base(), 'metric'))).toContain('Water temperature11.7 °C');
-    expect(text(render(base(), 'metric'))).toContain('Flow58.6 m³/s');
-    expect(text(render(base(), 'us'))).toContain('Flow2,070 cfs');
+    expect(text(render(base(), 'metric'))).toContain('Water temperature 11.7 °C');
+    expect(text(render(base(), 'metric'))).toContain('Flow 58.6 m³/s');
+    expect(text(render(base(), 'us'))).toContain('Flow 2,070 cfs');
   });
 
-  it('shows qualifiers in words', () => {
+  it('shows a flag from the source beside the value, and every qualifier on a tap', () => {
     expect(text(render())).toContain('Provisional');
     const conditions = base();
     const flow = conditions.current.find((r) => r.metric === 'flow');
     if (flow) flow.qualifiers = ['estimated'];
-    expect(text(render(conditions))).toContain('Estimated: not compared against limits');
+    expect(text(render(conditions))).toContain(
+      'Flagged by USGS: estimated. Not compared against limits.',
+    );
   });
 
-  it('shows the flow and gauge height trends in words, with the symbol hidden (#73)', () => {
+  it('shows the flow and gauge height trends in words (#73)', () => {
     const conditions = base();
     conditions.trends = [
       {
@@ -50,14 +55,15 @@ describe('ConditionsPanel', () => {
       },
     ];
     const html = render(conditions);
-    expect(text(html)).toContain('↑ Rising 120 cfs per hour since 7:00 PM');
-    expect(html).toContain('<span aria-hidden="true">↑ </span>');
-    expect(text(html)).toContain('? Trend unknown: no recent readings');
+    expect(text(html)).toContain('Rising 120 cfs per hour since 7:00 PM');
+    expect(text(html)).toContain('Trend unknown: no recent readings');
   });
 
-  it('flags a stale reading in words, not only by style', () => {
+  it('says beside the value that it is old, and how old', () => {
     const t = text(render(base(), 'us', '2026-10-26T07:30:00.000Z'));
-    expect(t).toContain("Stale: older than 3 h, so it isn't compared against limits.");
+    expect(t).toContain(
+      'Old: measured Oct 25, 9:00 PM (6 h 30 min ago). Not compared against limits.',
+    );
   });
 
   describe('weather taken from the forecast (#164)', () => {
@@ -75,22 +81,23 @@ describe('ConditionsPanel', () => {
 
     it('says which hour it is for and when it was updated, never that it was observed', () => {
       const t = text(render(forecastBased('2026-10-25T20:20:00.000Z')));
-      expect(t).toContain('NWS forecast · For 10:00 PM, updated 4:20 PM (6 h ago)');
+      expect(t).toContain('NWS forecast. For 10:00 PM, updated 4:20 PM (6 h ago)');
       expect(t).not.toContain('Observed');
-      expect(t).not.toContain('Stale');
+      expect(t).toContain('Forecast, not measured.');
+      expect(t).not.toMatch(/Old/);
     });
 
     it('flags a forecast updated too long ago', () => {
       const t = text(render(forecastBased('2026-10-25T12:05:00.000Z')));
       expect(t).toContain('For 10:00 PM, updated 8:05 AM (14 h 15 min ago)');
       expect(t).toContain(
-        "Stale: the forecast was updated more than 12 h ago, so it isn't compared against limits.",
+        'Old forecast, not measured: updated 14 h 15 min ago. Not compared against limits.',
       );
     });
 
     it('says when a copy kept from before has no update time', () => {
       const old = ConditionsResponse.parse(forecastBased()) as Conditions;
-      expect(text(render(old))).toContain('NWS forecast · For 10:00 PM, update time unknown');
+      expect(text(render(old))).toContain('NWS forecast. For 10:00 PM, update time unknown');
     });
   });
 

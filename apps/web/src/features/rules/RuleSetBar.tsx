@@ -11,7 +11,7 @@ interface Props {
 }
 
 // Which rule set the answer and chart follow, and for which boat class. Every attached rule set
-// keeps its own status strip either way. Also where rule sets are added, attached and edited.
+// keeps its own sentence in the summary either way. Also where rule sets are added, attached and edited.
 export function RuleSetBar({ choices, ruleSets, onSelect, onBoatClass, onAttach, onEdit }: Props) {
   const selected = choices.find((c) => c.selected);
   const unattached = ruleSets.filter((r) => !choices.some((c) => c.ruleSet.id === r.id));

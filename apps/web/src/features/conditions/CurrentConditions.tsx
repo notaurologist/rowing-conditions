@@ -13,7 +13,7 @@ import { ConditionsPanel } from './ConditionsPanel.tsx';
 import { requestKey, type Shown, shownConditions } from './lastLoaded.ts';
 
 // Fetches /conditions once for the location, evaluates it once, and shows the summary (the
-// answer and each day in words), the meteogram, then the current readings. Each load is kept
+// answer), each day's bar, the meteogram, then the current readings. Each load is kept
 // on the device, so offline or after a failed load the last one is shown with its age.
 export function CurrentConditions({
   location,
@@ -90,6 +90,7 @@ export function CurrentConditions({
         evaluated={evaluated}
         alongside={alongside}
         now={now}
+        gaugeRef={location.gaugeRef}
         onEditLimits={onEditLimits}
       />
       <TimelineSection
@@ -104,6 +105,7 @@ export function CurrentConditions({
         conditions={conditions}
         units={units}
         now={now}
+        gaugeRef={location.gaugeRef}
         waterTempNeeded={choices.some(({ ruleSet }) =>
           ruleSet.thresholds.some((t) => t.metric === 'waterTemp' || t.metric === 'combinedTempF'),
         )}

@@ -8,7 +8,7 @@
  *   block, block-ink, block-ink-2       the headline's block; never depends on the status
  *   over                                past a limit: line, hatching, words
  *   problem                             errors, warnings and destructive actions, always in words
- *   strip-*                             the status strip's colors
+ *   day-*                               the day bars, by status, with their edges and words
  *   <row>, <row>-night, <row>-line      each reading's band, its shade at night, its marks
  *
  * Text on every band, day and night, has a contrast of at least 4.5, and lines at least 3, in
@@ -33,10 +33,13 @@
   --over: #7b0f2e;
   --problem: #7b0f2e;
 
-  --strip-within: #2f8a6c;
-  --strip-probable: #a5cdbf;
-  --strip-outside: #e4aea6;
-  --strip-unknown: #c9ccd4;
+  --day-within: #304b73;
+  --day-probable: #6ea1d9;
+  --day-probable-edge: #4a7ab0;
+  --day-outside: #d2d5e2;
+  --day-outside-ink: #363a4b;
+  --day-outside-edge: #7f869b;
+  --day-unknown-edge: #646878;
 
   --flow: #cde2fa;
   --flow-night: #c4dbf5;
@@ -76,6 +79,7 @@
   --text-xs: 0.75rem; /* 12px */
   --text-label: 0.8125rem; /* 13px, limit labels */
   --text-sm: 0.875rem; /* 14px */
+  --text-day: 0.9375rem; /* 15px, the day rows and the selected hour */
   --text-md: 1.0625rem; /* 17px, body */
   --text-xl: 1.625rem; /* 26px */
   --text-value: 1.75rem; /* 28px, a row's value */
@@ -116,10 +120,13 @@
     --over: #f5da75;
     --problem: #f5da75;
 
-    --strip-within: #3fb08a;
-    --strip-probable: #3c7768;
-    --strip-outside: #8a4f4e;
-    --strip-unknown: #5a5f71;
+    --day-within: #f4f1ea;
+    --day-probable: #80abdc;
+    --day-probable-edge: #80abdc;
+    --day-outside: #4f5365;
+    --day-outside-ink: #f7f5f2;
+    --day-outside-edge: #7f859e;
+    --day-unknown-edge: #a6aabb;
 
     --flow: #1e5084;
     --flow-night: #1b4775;

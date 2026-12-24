@@ -4,7 +4,6 @@ import {
   type DisplaySystem,
   displayUnits,
   displayValue,
-  type EvaluationStatus,
   type FogEntry,
   type FogKind,
   type ForecastPoint,
@@ -19,9 +18,8 @@ import {
 } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
 import { compassPoint, formatNumber, unitSymbol } from '../../lib/format.ts';
-import { DOUBT_PHRASES, doubtReasons } from './doubtCopy.ts';
 import type { LocationEvaluation } from './evaluateLocation.ts';
-import { dayLabel, formatClock } from './periodCopy.ts';
+import { formatClock, hourLabel } from './periodCopy.ts';
 
 // The rowing meteogram: every element on one 48-hour axis, each in its customary form.
 // River flow is a hydrograph, wind a band from sustained speed to gusts with direction arrows,
@@ -96,29 +94,22 @@ export function readoutText({ value, notes }: Readout): string {
   return [value, ...notes.map((n) => n.text)].join(' · ');
 }
 
-export interface StatusStrip {
-  ruleSetId: string;
-  name: string;
-  sub: string; // the boat class when the rule set has several, else "all limits"
-  selected: boolean;
-  // From the same periods as the windows: rowing hours only, cut at dawn and dusk to the minute,
-  // so night is blank and the edges match the windows. Empty: no limits to compare.
-  // words: the hours, and for probably within, why.
-  spans: { from: number; to: number; status: EvaluationStatus; words: string }[];
-}
-
 export interface MeteogramModel {
   // light: Twilight, then night
-  hours: { time: string; label: string; light: string; fog: FogWords; wind: WindWords }[];
+  hours: {
+    time: string;
+    label: string;
+    clock: string; // the label without its day
+    light: string;
+    fog: FogWords;
+    wind: WindWords;
+  }[];
   rows: MeteogramRow[];
   light: { from: number; to: number; light: 'twilight' | 'night' }[];
-  // One strip per attached rule set, in the location's order. The selected one also drives the
-  // limit lines and windows.
-  statuses: StatusStrip[];
   windows: { from: number; to: number; probable?: boolean }[]; // probable: probably within
   days: { at: number; label: string }[];
   ticks: { at: number; label: string }[];
-  defaultHour: number; // the next window, or the first hour without one
+  defaultHour: number; // the next window's first whole hour, or the first hour without one
 }
 
 /**
@@ -140,8 +131,7 @@ export interface MeteogramInput {
   units: DisplaySystem;
   now: string;
   evaluated: LocationEvaluation | null;
-  // Every attached rule set's evaluation, for the status strips. Omitted: just `evaluated`.
-  alongside?: readonly LocationEvaluation[];
+  unreached?: readonly Metric[]; // missing because a gauge couldn't be reached (gaugeStatus.ts)
 }
 
 type RowSpec = {
@@ -360,7 +350,6 @@ function hourLight(spans: readonly { from: number; to: number; light: Light }[],
 
 export function meteogramModel(input: MeteogramInput): MeteogramModel {
   const { conditions, location, units, now, evaluated } = input;
-  const alongside = input.alongside ?? (evaluated ? [evaluated] : []);
   // Flow comes from the selected rule set's gauge when it names one, the same series it is
   // evaluated against. Every other metric is the same in both.
   const forecast = evaluated?.forecast ?? conditions.forecast;
@@ -471,8 +460,10 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
       };
     }
     if (!spec.metrics.some((m) => hasValues(forecast, m))) {
-      const message =
-        spec.id === 'waterTemp'
+      const needs = spec.id === 'combinedTempF' ? 'waterTemp' : spec.unitMetric;
+      const message = input.unreached?.includes(needs)
+        ? 'Couldn’t reach the gauge.'
+        : spec.id === 'waterTemp'
           ? 'Not measured at this gauge.'
           : spec.id === 'flow' && flowGauge
             ? `No flow values from ${flowGauge.name}.`
@@ -670,33 +661,6 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
     };
   });
 
-  // Status spans for each rule set, one per period, the span of the chart each covers.
-  const statuses: StatusStrip[] = alongside.map((e) => {
-    const clock = (t: string) => formatClock(t, timeZone);
-    const spans: StatusStrip['spans'] = (e.timeline.hasLimits ? e.periods : [])
-      .map((p) => ({
-        from: Math.max(0, at(p.start)),
-        to: Math.min(n, at(p.end)),
-        status: p.status,
-        words: [
-          `${dayLabel(p.start, now, timeZone)} ${clock(p.start)} to ${clock(p.end)}`,
-          ...(p.status === 'probablyWithin'
-            ? doubtReasons(p.reasons.filter((r) => r.kind === 'doubtful')).map(
-                (reason) => DOUBT_PHRASES[reason],
-              )
-            : []),
-        ].join(', '),
-      }))
-      .filter((s) => s.to > s.from);
-    return {
-      ruleSetId: e.ruleSet.id,
-      name: e.ruleSet.name,
-      sub: e.ruleSet.boatClasses.length > 1 ? e.boatClassName : 'all limits',
-      selected: e.ruleSet.id === evaluated?.ruleSet.id,
-      spans,
-    };
-  });
-
   const windows: MeteogramModel['windows'] = [];
   if (evaluated?.timeline.hasLimits) {
     // Within windows, and probable ones with dashed edges (decision 0020).
@@ -730,13 +694,17 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
   const light = lightSpans(conditions.daylight, start, n, location.lat, location.lon);
   const hours = forecast.map((p, i) => ({
     time: p.time,
-    label: `${dayLabel(p.time, now, timeZone)} ${formatClock(p.time, timeZone)}`,
+    label: hourLabel(p.time, now, timeZone),
+    clock: formatClock(p.time, timeZone),
     light: hourLight(light, i),
     fog: fogWords(p),
     wind: windWords(p, displayUnits[units].windSpeed),
   }));
   const firstWindow = windows[0];
-  const defaultHour = firstWindow ? Math.min(n - 1, Math.max(0, Math.floor(firstWindow.from))) : 0;
+  // The window's first whole hour: at 6:47 AM that is 7 AM, since 6 AM is mostly before it.
+  const whole = Math.ceil(firstWindow?.from ?? 0);
+  const starts = firstWindow && whole >= firstWindow.to ? Math.floor(firstWindow.from) : whole;
+  const defaultHour = Math.max(0, Math.min(n - 1, starts));
 
   return {
     hours,
@@ -744,7 +712,6 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
     light: light.filter(
       (s): s is { from: number; to: number; light: 'twilight' | 'night' } => s.light !== 'daylight',
     ),
-    statuses,
     windows,
     days,
     ticks,

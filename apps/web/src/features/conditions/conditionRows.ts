@@ -22,11 +22,14 @@ import {
   formatNumber,
   formatTime,
   metricName,
+  tidyGaugeName,
   unitSymbol,
 } from '../../lib/format.ts';
+import { GAUGE_METRICS as FROM_GAUGE, gaugeUnreached } from '../../lib/gaugeStatus.ts';
 
-// Turns a /conditions response into what the current conditions panel shows. Every value
-// carries its source and observation time, and every gap says why it's a gap.
+// Turns a /conditions response into what the current conditions panel shows. Every gap says why
+// it's a gap. Every value carries its source and time, which the panel gives on a tap, and a note
+// that is always shown when the value is old, flagged, or a forecast (decision 0040).
 
 // Metrics a gauge supplies, on a river or a lake. Weather metrics come from NWS.
 const GAUGE_METRICS = ['waterTemp', 'flow', 'gaugeHeight'] as const;
@@ -57,6 +60,7 @@ export interface ConditionRow {
   kind?: 'observation' | 'forecast';
   freshness?: Freshness; // absent when there's no reading, or its age can't be judged
   qualifiers: QualifierLabel[];
+  notes: string[]; // always shown beside the value: old, flagged, or a forecast
   trend?: TrendLabel; // flow and gauge height, when there's a value
 }
 
@@ -100,11 +104,12 @@ const SOURCE_NAMES: Record<SourceId, string> = {
   nws: 'the National Weather Service',
 };
 
-const isGaugeMetric = (metric: RowMetric) => (GAUGE_METRICS as readonly string[]).includes(metric);
+const isGaugeMetric = (metric: RowMetric) => FROM_GAUGE.includes(metric);
 
 function sourceText(conditions: Conditions, reading: Reading, units: DisplaySystem): string {
   if (reading.source === 'usgs') {
-    return `USGS gauge: ${conditions.gauge?.name ?? reading.sourceRef ?? 'unknown'}`;
+    const name = conditions.gauge ? tidyGaugeName(conditions.gauge.name) : reading.sourceRef;
+    return `USGS gauge: ${name ?? 'unknown'}`;
   }
   if (conditions.currentBasis === 'station' && conditions.station) {
     const { name, distanceKm } = conditions.station;
@@ -182,8 +187,15 @@ export function conditionRows(
     units,
     now,
     waterTempNeeded = false,
-  }: { units: DisplaySystem; now: string; waterTempNeeded?: boolean },
+    gaugeRef,
+  }: {
+    units: DisplaySystem;
+    now: string;
+    waterTempNeeded?: boolean;
+    gaugeRef?: string | undefined; // the gauge the location was saved with
+  },
 ): ConditionRow[] {
+  const unreached = gaugeUnreached(conditions, gaugeRef);
   return ROW_ORDER.map((metric): ConditionRow => {
     const label = LABELS[metric];
     const reading = conditions.current.find((r) => r.metric === metric);
@@ -192,32 +204,30 @@ export function conditionRows(
     const source: SourceId = isGaugeMetric(metric) ? 'usgs' : 'nws';
 
     if (!reading) {
-      if (isGaugeMetric(metric) && !conditions.gauge) {
+      const none = { metric, label, qualifiers: [], notes: [] };
+      if (isGaugeMetric(metric) && unreached) {
+        return { ...none, state: 'sourceError', message: "Couldn't reach the gauge" };
+      }
+      if (isGaugeMetric(metric) && !conditions.gauge && !gaugeRef) {
         return {
-          metric,
-          label,
+          ...none,
           state: 'noGauge',
           message: 'No gauge for this location (weather only)',
-          qualifiers: [],
         };
       }
       if (conditions.sources.find((s) => s.id === source)?.status === 'error') {
         return {
-          metric,
-          label,
+          ...none,
           state: 'sourceError',
           message: `Couldn't load from ${SOURCE_NAMES[source]}`,
-          qualifiers: [],
         };
       }
       return {
-        metric,
-        label,
+        ...none,
         state: 'notReported',
         message: isGaugeMetric(metric)
           ? `This gauge doesn't report ${metricName(metric)}`
           : `Not reported for this location`,
-        qualifiers: [],
       };
     }
 
@@ -226,6 +236,11 @@ export function conditionRows(
         ? 'forecast'
         : 'observation';
     const judged = readingFreshness(metric, kind, reading, now);
+    const qualifiers = (reading.qualifiers ?? []).map((qualifier) => ({
+      qualifier,
+      label: QUALIFIER_LABELS[qualifier],
+      disqualifying: disqualifyingQualifiers.includes(qualifier),
+    }));
     const shared = {
       metric,
       label,
@@ -236,11 +251,8 @@ export function conditionRows(
         : {}),
       kind,
       ...(judged ? { freshness: judged } : {}),
-      qualifiers: (reading.qualifiers ?? []).map((qualifier) => ({
-        qualifier,
-        label: QUALIFIER_LABELS[qualifier],
-        disqualifying: disqualifyingQualifiers.includes(qualifier),
-      })),
+      qualifiers,
+      notes: notesFor(reading, kind, judged, qualifiers, now, conditions.location.timezone),
     } as const;
 
     if (reading.value === null) return { ...shared, state: 'noValue', message: NO_VALUE[metric] };
@@ -260,6 +272,87 @@ export function conditionRows(
   }).filter(
     (row) => !(row.metric === 'waterTemp' && row.state === 'notReported' && !waterTempNeeded),
   );
+}
+
+// What must be seen without tapping: that a value is a forecast, old, or flagged by its source.
+function notesFor(
+  reading: Reading,
+  kind: 'observation' | 'forecast',
+  judged: Freshness | undefined,
+  qualifiers: readonly QualifierLabel[],
+  now: string,
+  timeZone: string | null,
+): string[] {
+  const notCompared = 'Not compared against limits.';
+  const notes: string[] = [];
+  if (judged === 'future') {
+    notes.push(
+      `${kind === 'forecast' ? 'Forecast, not measured. ' : ''}Dated in the future, which points to a clock or source error. ${notCompared}`,
+    );
+  } else if (kind === 'forecast') {
+    const updated = reading.forecastUpdatedAt
+      ? `updated ${formatAge(reading.forecastUpdatedAt, now)}`
+      : 'update time unknown';
+    notes.push(
+      judged === 'stale'
+        ? `Old forecast, not measured: ${updated}. ${notCompared}`
+        : 'Forecast, not measured.',
+    );
+  } else if (judged === 'stale') {
+    const { observedAt } = reading;
+    notes.push(
+      `Old: measured ${formatTime(observedAt, now, timeZone)} (${formatAge(observedAt, now)}). ${notCompared}`,
+    );
+  }
+  const flags = qualifiers.filter((q) => q.disqualifying).map((q) => q.label);
+  if (flags.length > 0) {
+    notes.push(
+      `Flagged by ${SOURCE_NAMES[reading.source]}: ${flags.join(', ').toLowerCase()}. ${notCompared}`,
+    );
+  }
+  return notes;
+}
+
+/** Readings that share a source and time, so it is given once for all of them. */
+export interface MeasuredGroup {
+  labels: string[];
+  source: string;
+  when: string; // "Observed 9:45 PM (35 min ago)", "For 10:00 PM, updated 4:20 PM (6 h ago)"
+  qualifiers: string[]; // every one, including those that change nothing, such as Provisional
+  trends: { label: string; text: string }[];
+}
+
+export function measuredGroups(
+  rows: readonly ConditionRow[],
+  now: string,
+  timeZone: string | null,
+): MeasuredGroup[] {
+  const at = (time: string) => formatTime(time, now, timeZone);
+  const groups = new Map<string, MeasuredGroup>();
+  for (const row of rows) {
+    if (!row.source || !row.observedAt) continue;
+    // The hour a forecast is for says nothing about how old it is, so its update time is given too.
+    const updated = row.forecastUpdatedAt
+      ? `updated ${at(row.forecastUpdatedAt)} (${formatAge(row.forecastUpdatedAt, now)})`
+      : 'update time unknown';
+    const when =
+      row.kind === 'forecast'
+        ? `For ${at(row.observedAt)}, ${updated}`
+        : `Observed ${at(row.observedAt)} (${formatAge(row.observedAt, now)})`;
+    const qualifiers = row.qualifiers.map((q) => q.label);
+    const key = [row.source, when, ...qualifiers].join('|');
+    const group = groups.get(key) ?? {
+      labels: [],
+      source: row.source,
+      when,
+      qualifiers,
+      trends: [],
+    };
+    group.labels.push(row.label);
+    if (row.trend) group.trends.push({ label: row.label, text: row.trend.text });
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 export interface SourceNotice {

@@ -25,7 +25,7 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0017 | Vercel for the web app and API, Neon for Postgres | Accepted | Deployed and kept; no usage re-check on record |
 | 0018 | Record API errors in Postgres | Accepted | Kept; location leak fixed (#115) |
 | 0019 | Historical weather for backtesting from Open-Meteo and the IEM ASOS archive | Accepted | Used for five replays (#118) |
-| 0020 | Degrees of certainty, and "probably within" | Accepted; texture superseded by 0035 | Kept; strip is solid color since #148 |
+| 0020 | Degrees of certainty, and "probably within" | Accepted; texture superseded by 0035 | Kept; drawn in the day bars since #185 |
 | 0021 | USGS readings with an unreliable qualifier count as unknown | Accepted | Kept |
 | 0022 | Estimated readings count as unknown | Accepted | Kept; winter not checked |
 | 0023 | Current weather from the nearest station within 30 km and 2 hours | Accepted | Kept; thresholds unchanged |
@@ -40,8 +40,9 @@ One file per decision. Format: context, decision, consequences. Never edit a pas
 | 0032 | Fog as context: the NWS fog call and the dew point gap | Accepted | Kept; steam fog not taken up |
 | 0033 | Keep each NWPS flow forecast for 90 days | Accepted | Kept; replays don't use it yet (#139) |
 | 0034 | Wind along a course, out and back | Superseded by 0035 | Removed; wind map without a course (#149) |
-| 0035 | A personal tool: the main screen keeps the answer and the meteogram | Accepted | Kept; alerts line added by 0038 |
+| 0035 | A personal tool: the main screen keeps the answer and the meteogram | Accepted | Kept; alerts line added by 0038; strip replaced by 0040 |
 | 0036 | A flow forecast above 75% of a maximum limit is only probably within | Accepted | Built; no live case yet |
 | 0037 | Check a new forecast by its first step, and doubt one the gauge can't confirm | Accepted | Built; no live case yet |
 | 0038 | Name active NWS alerts under the headline | Accepted | Built; checked against live alerts |
 | 0039 | Solid color bands, a second font, and slate blue in dark mode | Accepted | Built |
+| 0040 | A bar for each day's hours, and measurement sources behind a tap | Accepted | Built |

@@ -31,3 +31,4 @@ Defaults chosen while building, which Jason can change:
 
 ## Outcome
 - 2026-12-24: Built in #184.
+- 2026-12-24: The strip and its faint colors were replaced by the day bars (#185, 0040).

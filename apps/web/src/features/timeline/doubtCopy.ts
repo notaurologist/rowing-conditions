@@ -10,7 +10,7 @@ export const DOUBT_SENTENCES: Record<DoubtReason, string> = {
   closeToLimit: 'The flow forecast is close to the limit.',
 };
 
-/** For the status strip's description, after the span's hours. */
+/** For a day bar's description and the selected hour, after its status. */
 export const DOUBT_PHRASES: Record<DoubtReason, string> = {
   forecastDisagrees: 'flow forecast doesn’t match the gauge',
   forecastUnconfirmed: 'gauge can’t confirm the flow forecast',

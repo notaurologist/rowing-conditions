@@ -1,6 +1,6 @@
 # 0020: Degrees of certainty, and "probably within"
 
-Status: Accepted (October 2026). The texture for "probably within" is superseded by 0035: the status strip is solid color.
+Status: Accepted (October 2026). The texture for "probably within" is superseded by 0035, and the strip by the day bars of 0040.
 
 ## Context
 Every status the app gives rests on forecasts and readings that can be wrong. An official forecast can say no rain while it pours; a gauge can lag. Until now the app had three statuses and treated anything it had a specific reason to doubt as unknown. Since #82 and #144, a flow forecast more than 25% off the latest gauge reading is set aside, so on days when the dams are releasing at Montague, every hour after the current one was unknown and the app offered no window at all. The owner found that unhelpful: the forecast still says something, and the rower makes the call (#146).

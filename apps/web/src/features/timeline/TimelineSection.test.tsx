@@ -112,22 +112,59 @@ describe('TimelineSection', () => {
     expect(text).toContain('calm');
   });
 
-  it('shows each status span by color alone, and in words for screen readers', () => {
+  it('shows each day’s hours as a bar, with the result in words (#185)', () => {
     const { html, text } = render();
-    expect(html).toContain('class="mg-status-outside"');
-    expect(html).toContain('class="mg-status-probablyWithin"');
-    expect(text).not.toMatch(/Outside|Within/);
-    expect(html).toMatch(
-      /role="img" aria-label="Club A status: outside Today 8 AM to 2 PM; probably within Today 2 PM to 6:20 PM, flow forecast close to the limit; probably within Tomorrow 6:49 AM to 6:18 PM, flow forecast close to the limit;/,
+    expect(html).toContain('class="day-bar day-bar-outside"');
+    expect(html).toContain('class="day-bar day-bar-probablyWithin"');
+    expect(text).toMatch(/Today Probably within 2 to 6:20 PM/);
+    expect(text).toMatch(/Tue 27 Probably within 6:49 AM to 6:18 PM/);
+    // The bars are hidden from screen readers, which get every bar in words.
+    expect(html).toContain('<div class="day-track" aria-hidden="true">');
+    expect(text).toContain(
+      'outside limits 8 AM to 2 PM: flow, cold air; probably within limits 2 to 6:20 PM: flow forecast close to the limit.',
     );
   });
 
-  it('reads out every row at the next window, with a slider for the hour', () => {
+  it('marks the selected hour with its time, apart from now, which is on today only', () => {
+    const { html } = render();
+    expect(html.match(/class="day-mark-time"[^>]*>2 PM</g)).toHaveLength(1);
+    expect(html.match(/class="day-now-word"[^>]*>now</g)).toHaveLength(1);
+    expect(html).toContain('<b>Today 2 PM</b>, probably within limits: flow forecast close');
+    expect(html).toMatch(/class="mg-sel-time"[^>]*>Mon 2 PM</);
+  });
+
+  it('says the gauge couldn’t be reached, not that there is none', () => {
+    const conditions = structuredClone(montague) as Conditions;
+    delete conditions.gauge;
+    conditions.current = conditions.current.filter((r) => r.source === 'nws');
+    conditions.sources = [{ id: 'usgs', status: 'error', message: 'HTTP 429' }];
+    for (const p of conditions.forecast) {
+      delete p.values.flow;
+      delete p.provenance.flow;
+    }
+    const { text } = render(clubA, conditions);
+    expect(text).toContain("River flow Couldn't reach the gauge.");
+    expect(text).toContain(
+      "Club A's flow limit can't be checked now: the gauge couldn't be reached.",
+    );
+    expect(text).toContain("unknown: couldn't reach the gauge");
+    expect(text).not.toMatch(/No gauge|no source/);
+    const { gaugeRef: _, ...lake } = location;
+    expect(render(clubA, conditions, lake).text).toContain(
+      'No gauge for this location (weather only).',
+    );
+  });
+
+  it('reads out every row at the next window, with one slider for the hour', () => {
     const { html, text } = render();
     expect(text).toContain('3,090 cfs 10 under · close to limit');
     expect(text).toContain('6, gusts 12 mph speed to gusts 3 under · from W');
     expect(text).toContain('65 °F 30 above');
-    expect(html).toMatch(/<input type="range" min="0" max="47" step="1" value="6"/);
+    expect(html.match(/<input type="range"/g)).toHaveLength(1);
+    expect(html).toMatch(/<input type="range"[^>]* min="0" max="47" step="1" value="6"/);
+    expect(html).toContain(
+      'aria-valuetext="Today 2 PM, probably within limits: flow forecast close to the limit. Daylight · fog forecast unknown (NWS)"',
+    );
   });
 
   it('draws direction arrows on the wind row', () => {
@@ -165,7 +202,7 @@ describe('TimelineSection', () => {
   it('shades night in every row, and gives the hour’s light in words', () => {
     const { html, text } = render();
     expect(html.match(/class="mg-night[ "]/g)).toHaveLength(2 * 4);
-    expect(text).toContain('Today 2 PM · daylight');
+    expect(text).toMatch(/Today 2 PM , probably within .* Daylight/);
   });
 
   it('has no status, limits or windows without a rule set, and says so', () => {
@@ -173,7 +210,8 @@ describe('TimelineSection', () => {
     expect(text).toContain(
       "No rule set is attached to this location, so hours aren't compared against limits.",
     );
-    expect(html).not.toContain('mg-status');
+    expect(html).not.toContain('day-bar');
+    expect(html).toContain('<b>Today 8 AM</b>'); // the hour can still be chosen
     expect(html).not.toContain('class="mg-limit"');
   });
 
@@ -192,7 +230,7 @@ describe('TimelineSection', () => {
     );
   });
 
-  it('shows each attached rule set’s status and notices, by name', () => {
+  it('shows the selected rule set’s days, and every rule set’s notices by name', () => {
     const conditions = structuredClone(montague) as Conditions;
     const water: RuleSet = {
       id: 'rs-w',
@@ -228,13 +266,10 @@ describe('TimelineSection', () => {
       .replace(/<[^>]+>/g, ' ')
       .replaceAll('’', "'")
       .replace(/\s+/g, ' ');
-    expect(html).toMatch(/aria-label="Club A status: outside Today 8 AM/);
-    // No source here measures water temperature, so Club W's every hour is unknown.
-    expect(html).toMatch(/aria-label="Club W status: unknown Today 8 AM/);
+    expect(html.match(/class="day-list"/g)).toHaveLength(1);
     expect(text).toContain("Club W's water temperature limit can't be checked here");
     expect(text).not.toContain("Club A's water temperature limit");
     expect(text).toContain('Club E has no limits for All boats yet');
-    expect(text).toContain('Club A all limits · drawn below');
   });
 
   it('never gives a verdict', () => {
@@ -290,13 +325,13 @@ describe('TimelineSection set-aside flow forecast (#144)', () => {
         };
     }
     const { html } = render(clubA, conditions);
-    expect(html).toContain('mg-status-probablyWithin');
+    expect(html).toContain('day-bar-probablyWithin');
   });
 
   it('draws nothing dashed without a set-aside forecast', () => {
     // Its forecast is close to the limit, which is no reason to say it doesn't match the gauge (#168).
     const { html, text } = render();
-    expect(html).toContain('mg-status-probablyWithin');
+    expect(html).toContain('day-bar-probablyWithin');
     expect(html).not.toContain('mg-line-set-aside');
     expect(`${html} ${text}`).not.toMatch(/match (the )?gauge/);
   });

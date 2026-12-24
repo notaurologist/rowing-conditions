@@ -32,6 +32,26 @@ describe('Summary', () => {
     expect(html).toContain('Enter your club’s limits</button>');
   });
 
+  it('says the gauge couldn’t be reached only where the location has one (#185)', () => {
+    const failed = {
+      ...conditions,
+      current: [],
+      sources: [{ id: 'usgs', status: 'error', message: 'HTTP 429' }],
+    } as unknown as Conditions;
+    const html = (gaugeRef?: string) =>
+      renderToString(
+        <Summary
+          conditions={failed}
+          evaluated={null}
+          now="2026-10-26T14:00:00.000Z"
+          gaugeRef={gaugeRef}
+          onEditLimits={() => {}}
+        />,
+      );
+    expect(html('usgs:USGS-01170500')).toContain('Couldn’t reach the gauge (USGS 01170500)');
+    expect(html()).not.toContain('Couldn’t reach');
+  });
+
   it('names the gauge the rule set’s flow comes from, even at a weather-only location', () => {
     const lake: SavedLocation = {
       id: 'l',

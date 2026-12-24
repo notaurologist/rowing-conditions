@@ -1,6 +1,6 @@
 import { scaleLinear } from '@visx/scale';
 import { Area, LinePath } from '@visx/shape';
-import { Fragment, type PointerEvent, type ReactNode, useId, useState } from 'react';
+import { Fragment, useId } from 'react';
 import {
   barsPastLimit,
   chipCovers,
@@ -15,15 +15,14 @@ import {
   scaleClear,
   WIDE_PLOT,
 } from './chartGeometry.ts';
+import { useHourGesture } from './hourGesture.ts';
 import {
   type MeteogramModel,
   type MeteogramPoint,
   type MeteogramRow,
   type MeteogramSeries,
   type Readout,
-  readoutHour,
   readoutText,
-  type StatusStrip,
 } from './meteogramModel.ts';
 
 // Draws the meteogram from its model. Each reading is a band of its own color, with its name and
@@ -321,73 +320,27 @@ function RowHead({ row, sel }: { row: MeteogramRow; sel: number }) {
   );
 }
 
-// Status words for screen readers. On screen, color alone carries it: green within, light green
-// probably within, light red outside, gray unknown (an exception to hard rule 9).
-const STATUS_WORDS = {
-  within: 'within',
-  outside: 'outside',
-  probablyWithin: 'probably within', // a forecast the app doubts says within (decision 0020)
-  unknown: 'unknown',
-} as const;
-
-// One rule set's status across the hours, by color. With several
-// rule sets, the selected one's label says its limits are the lines drawn in the rows.
-function StatusRow({
-  strip,
-  hours,
-  several,
-}: {
-  strip: StatusStrip;
-  hours: MeteogramModel['hours'];
-  several: boolean;
-}) {
-  const n = hours.length;
-  const summary = strip.spans.map((s) => `${STATUS_WORDS[s.status]} ${s.words}`).join('; ');
-  return (
-    <div className="mg-status-row">
-      <div className="mg-status-head">
-        <span className="mg-name">{strip.name}</span>
-        <span className="mg-sub">
-          {strip.sub}
-          {strip.selected && several && ' · drawn below'}
-        </span>
-      </div>
-      {strip.spans.length === 0 ? (
-        <div className="mg-status-empty">No limits for this boat class yet.</div>
-      ) : (
-        <div className="mg-status" role="img" aria-label={`${strip.name} status: ${summary}.`}>
-          {strip.spans.map((s) => (
-            // Placed by its hours, like the rows below, so it lines up with them at any width.
-            <div
-              key={s.from}
-              className={`mg-status-${s.status}`}
-              style={{ left: pct(s.from, n), width: pct(s.to - s.from, n) }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
+/** The chart. The selected hour is held outside it, shared with the day bars and the map. */
 export function Meteogram({
   model,
-  below,
+  hour,
+  onChoose,
 }: {
   model: MeteogramModel;
-  below?: (hour: number) => ReactNode; // follows the readout's hour (the wind map)
+  hour: number;
+  onChoose: (hour: number) => void;
 }) {
   const n = model.hours.length;
-  const [chosen, setChosen] = useState<string | null>(null); // the picked hour's time
-  if (n === 0) return <p>No forecast values are available for this location.</p>;
-  const hour = readoutHour(model, chosen);
-  const choose = (index: number) => setChosen(model.hours[index]?.time ?? null);
-  const chip = { text: model.hours[hour]?.label ?? '', at: (hour + 0.5) / n };
-  const nights = model.light.filter((b) => b.light === 'night');
-  const track = (e: PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    choose(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - box.left) / box.width) * n))));
+  const gesture = useHourGesture<HTMLDivElement>((share) =>
+    onChoose(Math.min(n - 1, Math.floor(share * n))),
+  );
+  // The chip can cover its own day's name, so it says the weekday too.
+  const weekday = model.days.findLast((d) => d.at <= hour)?.label.split(' ')[0];
+  const chip = {
+    text: [weekday, model.hours[hour]?.clock].filter(Boolean).join(' '),
+    at: (hour + 0.5) / n,
   };
+  const nights = model.light.filter((b) => b.light === 'night');
 
   return (
     <div className="meteogram">
@@ -412,15 +365,6 @@ export function Meteogram({
             {chip.text}
           </span>
         </div>
-
-        {model.statuses.map((strip) => (
-          <StatusRow
-            key={strip.ruleSetId}
-            strip={strip}
-            hours={model.hours}
-            several={model.statuses.length > 1}
-          />
-        ))}
 
         {model.rows.map((row, index) => (
           <div key={row.id} className="mg-row" data-row={row.id}>
@@ -470,33 +414,8 @@ export function Meteogram({
           </div>
         ))}
 
-        <div
-          className="mg-pointer"
-          onPointerMove={track}
-          onPointerDown={track}
-          aria-hidden="true"
-        />
+        <div className="mg-pointer" {...gesture} aria-hidden="true" />
       </div>
-
-      <label className="mg-scrub">
-        <span>Read out</span>
-        <input
-          type="range"
-          min={0}
-          max={n - 1}
-          step={1}
-          value={hour}
-          onChange={(e) => choose(Number(e.target.value))}
-        />
-        <span className="mg-scrub-time">
-          {model.hours[hour]?.label} · {model.hours[hour]?.light.toLowerCase()}
-          {/* Fog shows when forecast or unknown; "no fog forecast" would be noise here. */}
-          {model.hours[hour] && model.hours[hour].fog.state !== 'none'
-            ? ` · ${model.hours[hour].fog.text.toLowerCase()} (NWS)`
-            : ''}
-        </span>
-      </label>
-      {below?.(hour)}
     </div>
   );
 }
