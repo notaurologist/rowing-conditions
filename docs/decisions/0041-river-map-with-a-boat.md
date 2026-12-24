@@ -38,3 +38,4 @@ Changes from the mockup, after a fresh reviewer read the screenshots:
 
 ## Outcome
 - 2026-12-24: Built in #186.
+- 2026-12-24: Jason had the location's label kept clear of the boat's ring. It can now also go at the corners of its mark.

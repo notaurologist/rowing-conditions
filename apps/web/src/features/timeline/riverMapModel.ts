@@ -107,53 +107,91 @@ export function boatArrow(boat: Place, toward: number): { tail: number; tip: num
 }
 
 type Side = 'above' | 'below' | 'left' | 'right';
+export type LabelSide = Side | `${'above' | 'below'}-${'left' | 'right'}`;
 const LABEL = { height: 18, perLetter: 7, most: 150 }; // px, as features.css draws it
+const CORNER = 8; // px a corner label reaches back over the mark, so the two line up
 
 const RING = 28; // px, the ring around the boat and a little room
+const NEAR = 8; // px between the mark and its label, where nothing is in the way
 
-/** How far the location's label is from its mark: clear of the boat's ring at its first place. */
-export function labelGap(view: RiverView): number {
-  const away = Math.hypot(view.location.x, view.location.y) / (view.width / FRAME.width);
-  return Math.round(Math.max(8, RING - away));
+/** The space a label takes on one side of the location's mark, in the pixels of FRAME. */
+export function labelBox(view: RiverView, name: string, side: LabelSide) {
+  const near = boxAt(view, name, side, NEAR);
+  if (!touches(near, firstPlace(view), RING)) return near;
+  // Moved out until it clears the ring, less however far out the mark already is.
+  const { x, y } = view.location; // from the river's nearest point, where the boat starts
+  const [first] = side.split('-');
+  const out = first === 'above' ? y : first === 'below' ? -y : first === 'left' ? -x : x;
+  const px = view.width / FRAME.width;
+  return boxAt(view, name, side, Math.ceil(Math.max(NEAR, RING - Math.max(0, out / px))));
+}
+
+function boxAt(view: RiverView, name: string, side: LabelSide, gap: number) {
+  const mark = inPixels(placeOf(view, view.location));
+  const width = Math.min(LABEL.most, name.length * LABEL.perLetter + 8);
+  const [first, second] = side.split('-');
+  let x = mark.x - width / 2;
+  if (side === 'left') x = mark.x - gap - width;
+  if (side === 'right') x = mark.x + gap;
+  if (second === 'left') x = mark.x + CORNER - width;
+  if (second === 'right') x = mark.x - CORNER;
+  let y = mark.y - LABEL.height / 2;
+  if (first === 'above') y = mark.y - gap - LABEL.height;
+  if (first === 'below') y = mark.y + gap;
+  return { x, y, width, height: LABEL.height, gap };
+}
+
+const inPixels = ({ left, top }: Place) => ({ x: left * FRAME.width, y: top * FRAME.height });
+const firstPlace = (view: RiverView) => inPixels(placeOf(view, pointAlong(view.line, view.start)));
+
+/** Whether a box comes closer than `r` px to a point. */
+function touches(box: ReturnType<typeof boxAt>, p: XY, r: number): boolean {
+  const dx = p.x - Math.max(box.x, Math.min(box.x + box.width, p.x));
+  const dy = p.y - Math.max(box.y, Math.min(box.y + box.height, p.y));
+  return Math.hypot(dx, dy) < r;
 }
 
 /**
- * The side of the location's mark its label goes on: away from the river, unless the boat or the
- * wind's arrow would cover it there. Worked out for the boat's first place, so the label doesn't
+ * The side of the location's mark its label goes on: away from the river, unless the boat's ring or
+ * the wind's arrow would cover it there. Worked out for the boat's first place, so the label doesn't
  * jump about while the boat is dragged.
  */
-export function labelSide(view: RiverView, name: string, toward: number | null): Side {
+export function labelSide(view: RiverView, name: string, toward: number | null): LabelSide {
   const { x, y } = view.location; // from the river's nearest point
-  const upright: Side[] = y > 0 ? ['above', 'below'] : ['below', 'above'];
-  const across: Side[] = x > 0 ? ['right', 'left'] : ['left', 'right'];
-  const sides = Math.abs(x) > Math.abs(y) ? [...across, ...upright] : [...upright, ...across];
-  const boat = placeOf(view, pointAlong(view.line, view.start));
-  const covered = [{ x: boat.left * FRAME.width, y: boat.top * FRAME.height, r: 14 }];
+  const upright = y > 0 ? (['above', 'below'] as const) : (['below', 'above'] as const);
+  const across = x > 0 ? (['right', 'left'] as const) : (['left', 'right'] as const);
+  const sides: LabelSide[] = [
+    ...(Math.abs(x) > Math.abs(y) ? [...across, ...upright] : [...upright, ...across]),
+    ...across.flatMap((a) => upright.map((u) => `${u}-${a}` as const)),
+  ];
+  const place = placeOf(view, pointAlong(view.line, view.start));
+  const boat = inPixels(place);
+  const covered = [{ ...boat, r: RING, cost: 10 }]; // the ring matters more than all of the arrow
   if (toward !== null) {
-    const { tail, tip } = boatArrow(boat, toward);
+    const { tail, tip } = boatArrow(place, toward);
     const radians = (toward * Math.PI) / 180;
     for (const share of [0, 0.25, 0.5, 0.75, 1]) {
       const d = tail + share * (tip - tail);
       covered.push({
-        x: boat.left * FRAME.width + Math.sin(radians) * d,
-        y: boat.top * FRAME.height - Math.cos(radians) * d,
+        x: boat.x + Math.sin(radians) * d,
+        y: boat.y - Math.cos(radians) * d,
         r: 8,
+        cost: 1,
       });
     }
   }
-  const mark = placeOf(view, view.location);
-  const gap = labelGap(view);
-  const width = Math.min(LABEL.most, name.length * LABEL.perLetter + 8);
-  const hits = (side: Side) => {
-    const off = { above: [0, -1], below: [0, 1], left: [-1, 0], right: [1, 0] }[side];
-    const cx = mark.left * FRAME.width + (off[0] ?? 0) * (gap + width / 2);
-    const cy = mark.top * FRAME.height + (off[1] ?? 0) * (gap + LABEL.height / 2);
-    return covered.filter(
-      (c) => Math.abs(c.x - cx) < width / 2 + c.r && Math.abs(c.y - cy) < LABEL.height / 2 + c.r,
-    ).length;
+  const cost = (side: LabelSide) => {
+    const box = labelBox(view, name, side);
+    const cut =
+      box.x < 0 ||
+      box.y < 0 ||
+      box.x + box.width > FRAME.width ||
+      box.y + box.height > FRAME.height;
+    let total = cut ? 10 : 0;
+    for (const c of covered) if (touches(box, c, c.r)) total += c.cost;
+    return total;
   };
-  // The least covered: with the boat right on the location, every side is a little.
-  return sides.reduce((best, side) => (hits(side) < hits(best) ? side : best));
+  return sides.reduce((best, side) => (cost(side) < cost(best) ? side : best));
 }
 
 /** What the button says: along a river, or by compass on a lake, where nobody rows "upriver". */

@@ -20,7 +20,7 @@ import {
   dragged,
   FRAME,
   keysRunDownriver,
-  labelGap,
+  labelBox,
   labelSide,
   placeOf,
   pointAt,
@@ -62,6 +62,7 @@ export function RiverMap({ shape, location, wind, label, units }: Props) {
   const boatAt = placeOf(view, boat);
   const mark = placeOf(view, view.location);
   const here = windHere(wind, bow);
+  const side = labelSide(view, name, wind.toward);
   const drag = useBoatDrag(
     boat,
     (place) => pointAt(view, place),
@@ -120,8 +121,8 @@ export function RiverMap({ shape, location, wind, label, units }: Props) {
         </span>
         <span
           className="river-label"
-          data-side={labelSide(view, name, wind.toward)}
-          style={{ ...at(mark), '--gap': `${labelGap(view)}px` } as CSSProperties}
+          data-side={side}
+          style={{ ...at(mark), '--gap': `${labelBox(view, name, side).gap}px` } as CSSProperties}
         >
           {name}
         </span>

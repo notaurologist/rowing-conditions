@@ -1310,6 +1310,23 @@
   transform: translate(var(--gap), -50%);
 }
 
+/* The corners, lined up with the mark's far edge (CORNER in riverMapModel.ts). */
+.river-label[data-side="above-left"] {
+  transform: translate(calc(-100% + 8px), calc(-100% - var(--gap)));
+}
+
+.river-label[data-side="above-right"] {
+  transform: translate(-8px, calc(-100% - var(--gap)));
+}
+
+.river-label[data-side="below-left"] {
+  transform: translate(calc(-100% + 8px), var(--gap));
+}
+
+.river-label[data-side="below-right"] {
+  transform: translate(-8px, var(--gap));
+}
+
 /* The page scrolls from anywhere on the map but the boat. */
 .river-handle {
   position: absolute;
