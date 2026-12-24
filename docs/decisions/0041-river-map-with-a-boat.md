@@ -19,6 +19,7 @@ Defaults chosen while building, which Jason can change:
 - **The boat starts** beside the location, rowing upriver. Its place isn't kept between visits.
 - **A tap on the water** also moves the boat, for anyone who can't drag.
 - **On a lake** the button gives a compass direction ("Rowing north"), because nobody rows "upriver" there.
+- **Past an island** the boat takes the wider side, if that side is at least a quarter wider and no more than twice as long. USGS maps one line past each island, and it can be the narrow side. The other line is worked out from the river's outline (`mainChannel.ts`).
 - **A wide lake keeps the wind map:** where the water is more than 1 km across, the mapped line through it isn't a way anyone rows.
 - **The view** is 20 river widths across, between 1.5 and 4 km, with north up.
 - **The location's label** is the name the person gave it. The river's name is the official one, and is left out where USGS has none.
@@ -39,3 +40,4 @@ Changes from the mockup, after a fresh reviewer read the screenshots:
 ## Outcome
 - 2026-12-24: Built in #186.
 - 2026-12-24: Jason had the location's label kept clear of the boat's ring. It can now also go at the corners of its mark.
+- 2026-12-24: The boat followed a narrow side channel where Jason rows the main one, so it now takes the wider side of an island. It can't be put in the narrower one.

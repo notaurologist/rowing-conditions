@@ -1,6 +1,5 @@
 import {
   distance,
-  edges,
   isInside,
   type LonLat,
   lengthOf,
@@ -15,6 +14,8 @@ import {
 import { z } from 'zod';
 import type { SourceResult } from '../adapters/http.ts';
 import type { MappedWater, RiverMapSource } from '../adapters/types.ts';
+import { mainChannel } from './mainChannel.ts';
+import { typicalWidth } from './riverWidth.ts';
 import { cacheTtlMs, type SourceCache } from './sourceCache.ts';
 
 // Finds the river or lake at a saved location and a line along it for a boat, starting from the
@@ -34,7 +35,8 @@ const Stored = z.object({ river: RiverShape.nullable() });
 export function createRiverShapes(deps: { source: RiverMapSource; cache: SourceCache }) {
   return async (at: { lat: number; lon: number }): Promise<SourceResult<RiverShape | null>> => {
     const result = await deps.cache.get(
-      `3dhp:river:${at.lat.toFixed(4)},${at.lon.toFixed(4)}`,
+      // The number goes up when shapes are worked out differently, so stored ones aren't used.
+      `3dhp:river2:${at.lat.toFixed(4)},${at.lon.toFixed(4)}`,
       cacheTtlMs.riverShape,
       Stored,
       async () => {
@@ -102,6 +104,7 @@ export function riverShape(
     }
   }
   if (!best) return null;
+  best = inMainChannel(best, polygons);
 
   // Cut to what the widest view can show around the river's nearest point.
   const nearest = nearestAlong(best.line, here).along;
@@ -129,6 +132,21 @@ export function riverShape(
     }),
     line: sliceLine(line, from, to).map(back),
   };
+}
+
+// The same river by the wider side of its islands. Lakes keep their line: any way across is open.
+function inMainChannel(river: Candidate, polygons: readonly Polygon[]): Candidate {
+  const here = { x: 0, y: 0 };
+  const near = nearestAlong(river.line, here);
+  if (polygonAt(pointAlong(river.line, near.along), polygons)?.kind !== 'river') return river;
+  const line = mainChannel(river.line, polygons);
+  // Never at the price of a line that leaves the water.
+  const [whole, ...rest] = stretchesOnWater(line, polygons);
+  if (!whole || rest.length > 0) return river;
+  const now = nearestAlong(whole, here);
+  if (now.distance > FARTHEST_M) return river;
+  const widthM = typicalWidth(whole, now.along, polygons);
+  return { name: river.name, line: whole, widthM, away: now.distance };
 }
 
 // Each river's lines joined into one or more, downstream.
@@ -191,42 +209,6 @@ function stretchesOnWater(line: readonly XY[], polygons: readonly Polygon[]): XY
     }
   }
   return stretches;
-}
-
-const SAMPLES = 15;
-
-const WIDTH_OVER_M = 1000; // each way: a lake's line can go on into a narrow stream
-
-// Bank to bank across the line near a place on it, islands counted as banks: the middle of several
-// measurements.
-function typicalWidth(line: readonly XY[], near: number, polygons: readonly Polygon[]): number {
-  const start = Math.max(0, near - WIDTH_OVER_M);
-  const length = Math.min(lengthOf(line), near + WIDTH_OVER_M) - start;
-  const widths = Array.from({ length: SAMPLES }, (_, i) => {
-    const along = start + ((i + 0.5) / SAMPLES) * length;
-    const at = pointAlong(line, along);
-    const a = pointAlong(line, along - STEP_M);
-    const b = pointAlong(line, along + STEP_M);
-    const size = distance(a, b) || 1;
-    const across = { x: -(b.y - a.y) / size, y: (b.x - a.x) / size };
-    const rings = polygonAt(at, polygons)?.rings ?? [];
-    return toBank(at, across, rings) + toBank(at, { x: -across.x, y: -across.y }, rings);
-  }).sort((a, b) => a - b);
-  return widths[Math.floor(SAMPLES / 2)] ?? 0;
-}
-
-function toBank(from: XY, way: XY, rings: readonly (readonly XY[])[]): number {
-  let nearest = Number.POSITIVE_INFINITY;
-  for (const [a, b] of edges(rings)) {
-    const ex = b.x - a.x;
-    const ey = b.y - a.y;
-    const cross = way.x * ey - way.y * ex;
-    if (cross === 0) continue;
-    const t = ((a.x - from.x) * ey - (a.y - from.y) * ex) / cross;
-    const u = ((a.x - from.x) * way.y - (a.y - from.y) * way.x) / cross;
-    if (t >= 0 && u >= 0 && u <= 1 && t < nearest) nearest = t;
-  }
-  return Number.isFinite(nearest) ? nearest : 0;
 }
 
 const inBox = (p: XY, b: Box) => p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
