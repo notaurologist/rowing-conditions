@@ -160,6 +160,10 @@ describe('ConditionsPanel', () => {
     expect(t).toContain('Until Oct 26, 6:00 PM');
   });
 
+  it('has an alerts heading that the line under the headline can link to and focus', () => {
+    expect(render()).toMatch(/<h3 id="weather-alerts" tabindex="-1">\s*Weather alerts/i);
+  });
+
   it('says there are no alerts when NWS answered with none', () => {
     expect(text(render())).toContain('No active weather alerts (checked 5 min ago).');
   });

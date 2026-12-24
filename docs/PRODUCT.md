@@ -50,12 +50,12 @@ Implications for all features and copy:
 - Wind speed, gusts, and direction.
 - Air temperature.
 - Sunrise and sunset.
-- Active weather alerts.
+- Active weather alerts, named in one line under the headline that links to the details below the readings (decision 0038).
 - Timestamp and source for each reading.
 
 ### 3. 48-hour timeline
 
-The centerpiece of the product. The main screen leads with the answer (the next window within the selected rule set's limits), then the chart. The chart carries the rest: when each limit is reached and why an hour is outside are read from the rows, not written out.
+The centerpiece of the product. The main screen leads with the answer (the next window within the selected rule set's limits), then the chart. When NWS has alerts out, one line between them names each one in NWS's words. It reports what NWS issued and changes neither the answer nor any status. When the alerts couldn't be checked, or the last check is old, the line says so. The chart carries the rest: when each limit is reached and why an hour is outside are read from the rows, not written out.
 
 The chart is a **rowing meteogram**: every element on one shared time axis, each in its customary form, so nothing has to be switched on to be seen (decided in #77, October 2026; decision 0024).
 
