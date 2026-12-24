@@ -375,6 +375,7 @@ Hono on Node. Export the app type so clients use `hono/client` for typed calls. 
 | GET | `/gauges/nearby?lat&lon&radiusKm` | `{ gauges: NearbyGauge[] }`, nearest first, each with the metrics it reports. `radiusKm` defaults to 25, max 100. Whether a flow forecast exists is added with the NWPS adapter (#18). |
 | GET | `/gauges/:ref` | `{ gauge, latest: Reading[], sources }` for a `usgs:` ref. Returns 404 if there's no such gauge. If the readings fail, it still returns the gauge, with that source marked `error`. `nwps:` refs get 501 until #18. |
 | GET | `/conditions?lat&lon&gaugeRef?&flowGaugeRefs?` | Current readings plus 48-hour hourly forecast (including forecast flow where available) and daylight data. `flowGaugeRefs` (comma-separated, up to 5) adds flow series for gauges named by rule sets. Always 200 on valid input; failures are reported per source. |
+| POST | `/forecasts/:ref` | Archives an `nwps:` gauge's current forecast and answers 204. Called by the web app when a response's `Unsaved-Forecast` header names the gauge (see `forecast_archive` below). It goes through the cache, so repeats don't add NWPS requests. |
 | GET | `/places/search?q` | `{ places: Place[] }` from Nominatim, US only, at most 5. `q` is 2 to 200 characters. Clients call it only when the user submits a search (the usage policy forbids autocomplete). Returns 503 when `GEOCODING_ENABLED=false`. |
 
 Routes validate input with `@hono/zod-validator` and answer 400 on invalid input. An adapter failure becomes 502 with `{ error: { source, kind, message } }`. `createApp(deps)` takes the adapters, so route tests pass in fake ones.
@@ -491,13 +492,19 @@ Fetch on demand, cache in Postgres. No scheduled jobs in the MVP.
   - Nominatim place search: 30 days (places don't move, and the usage policy asks for caching)
 - **On upstream failure**, serve the last cached value marked `stale` if one exists.
 - **Concurrent fetches** for the same key are deduplicated in process.
-- **Implementation:** `createSourceCache({ db, logger, now })` in `apps/api/src/services/sourceCache.ts`. `cache.get(key, ttlMs, schema, fetch)` returns one of three results:
+- **Implementation:** `createSourceCache({ db, logger, writes, now })` in `apps/api/src/services/sourceCache.ts`. `cache.get(key, ttlMs, schema, fetch)` returns one of three results:
   - `{ status: 'ok', data, fetchedAt, cached }`: a fresh stored result, or a new fetch.
   - `{ status: 'stale', data, fetchedAt, error }`: the source failed after expiry, so the last result is served.
   - `{ status: 'error', error }`: the source failed and nothing is cached.
 - **Expiry:** a stored result is fresh until strictly before `expires_at`, and a failed refetch keeps the old row.
 - **Stored payloads** are re-parsed with the schema on read. A payload from an older shape is treated as a miss and logged.
 - **The cache is an optimization:** a database read or write failure is logged and the request goes to the source directly.
+- **When the database is slow** (#166), a request doesn't wait for it:
+  - **Reads** get 0.5 s (`CACHE_PATIENCE_MS`). Then the source is asked too, while the read carries on up to the 5 s limit. A fresh stored result that arrives before the source answers is used, with its real age. If the source fails, the request waits for the read, so the last stored copy is served as `stale` rather than an error.
+  - **The wait happens once,** not once per read: while any read is overdue, later ones ask the source at once. One `cache: read slow` warning is logged per slow spell.
+  - **One fetch per key** still holds. A fetch outlasting the call that started it is joined by the next call, and a result not yet written is served from memory.
+  - **Writes** don't block the request; see Time limits below. A write that was held up never replaces a newer row.
+  - **Place search** waits for the cache before asking Nominatim (`waitForCache`). Its request gate needs the database anyway, so asking early would save no time and could send a query that's already stored.
 
 ### Database (Drizzle, Postgres)
 
@@ -506,14 +513,16 @@ MVP tables:
 - `source_cache`: `key` (pk), `payload` (jsonb, normalized data), `fetched_at`, `expires_at`.
 - `request_gates`: `name` (pk, e.g. `nominatim`), `last_start` (the latest reserved start time). One row per rate-limited service.
 - `error_events`: `id`, `occurred_at`, `level` (`warn` or `error`), `message`, `details` (jsonb), `route`. Kept 30 days. See Error logging.
-- `forecast_archive`: `source` (`nwps`), `ref` (the NWPS gauge), `issued_at`, `recorded_at`, `points` (jsonb, the hourly forecast as the adapter returned it). One row per gauge and issue time. Written when the app fetches a new NWPS forecast, kept 90 days and pruned on write, at most once an hour (`createForecastArchive`, #81). NWPS serves only its current forecast, so this is the only way to compare a forecast with what was measured later. Fetching is on demand, so only forecasts fetched while someone viewed a location are kept.
+- `forecast_archive`: `source` (`nwps`), `ref` (the NWPS gauge), `issued_at`, `recorded_at`, `points` (jsonb, the hourly forecast as the adapter returned it). One row per gauge and issue time. Written when the app fetches a new NWPS forecast, kept 90 days and pruned on write, at most once an hour (`createForecastArchive`, #81). If a slow database hasn't saved it when the response goes out, the response names the gauge in an `Unsaved-Forecast` header and the web app asks `POST /forecasts/:ref` in the background to finish the save (`saveForecast` in `services/stageFlow.ts`, #166). NWPS serves only its current forecast, so this is the only way to compare a forecast with what was measured later. Fetching is on demand, so only forecasts fetched while someone viewed a location are kept.
 - `gauges`: `ref` (pk, e.g. `usgs:USGS-01170500`, `nwps:MNTM3`), `source`, `name`, `lat`, `lon`, `metrics` (text[]), `has_flow_forecast` (bool), `linked_ref` (the matching gauge in the other source, when known), `updated_at`. Populated lazily from nearby searches.
 
 Migrations via `drizzle-kit`, committed to the repo:
 
 - **Schema:** `apps/api/src/db/schema.ts`. Migrations go in `apps/api/drizzle/`, and Biome skips that generated folder.
 - **Driver:** postgres.js (`postgres`).
-- **Time limit:** every database call the API makes (cache read and write, error log writes, the Nominatim gate) is cut off after 5 s (`withTimeout` and `DATABASE_TIMEOUT_MS` in `apps/api/src/db/client.ts`) and then counts as failed. postgres.js limits connecting (`connect_timeout`) but not a query on an open connection, so without this a database that stops answering held `/conditions` open with no error (#122). With the database frozen, `/conditions` answers in about 15 s: one limit each for a cache read, a cache write, and the error log flush.
+- **Time limits:** every database call the API makes (cache read and write, error log writes, the Nominatim gate) is cut off after 5 s (`withTimeout` and `DATABASE_TIMEOUT_MS` in `apps/api/src/db/client.ts`) and then counts as failed. postgres.js limits connecting (`connect_timeout`) but not a query on an open connection, so without this a database that stops answering held `/conditions` open with no error (#122). Requests wait much less than that: 0.5 s for cache reads (see Caching), and 0.5 s before the response for writes still pending (`createPendingWrites` in `apps/api/src/db/pendingWrites.ts`), so a slow database adds about 1 s to `/conditions`. The one exception is a source that fails while the database is slow, which waits for the stored copy.
+- **Work after the response:** Vercel promises to finish only work passed to `waitUntil` from `@vercel/functions`, which isn't a dependency. A write still pending when the response goes out may be lost. That's harmless for a cache row, which is fetched again, but a forecast can't be fetched later, hence `POST /forecasts/:ref`.
+- **Why the database is slow** (#166): Neon archives a branch that is older than 14 days and hasn't been used for 24 hours, and that can't be turned off on the free plan. The next connection waits while it's restored, for 3 to 7 s in Neon's operations history (`timeline_unarchive`), against 0.3 to 1.8 s to wake a branch that's only suspended.
 - **Check constraints:** `gauges.source` is `usgs` or `nwps`, `ref` starts with its source, latitude and longitude are in range, and `source_cache.expires_at >= fetched_at`.
 - **`has_flow_forecast`** is nullable: null means NWPS hasn't been checked yet.
 - **Local database:** `docker-compose.yml` runs `postgres:18` (decision 0013). `drizzle.config.ts` falls back to that container's URL when `DATABASE_URL` is unset.
@@ -525,7 +534,7 @@ Decision 0018. Vercel keeps runtime logs for one hour, so warnings and errors ar
 
 - **Warnings:** `createErrorLog` (`apps/api/src/services/errorLog.ts`) provides the `logger` every adapter and the cache use. Each `logger.warn` goes to the console and becomes a row.
 - **Unhandled exceptions:** the app's `onError` records the error's name, message, and stack with the route pattern (for example `/gauges/:ref`), never the request path or query, which can hold a location. It answers 500 with a generic message. A Hono `HTTPException` passes through unrecorded.
-- **Before each response,** a middleware waits for pending writes, so a function instance isn't frozen with writes outstanding.
+- **Before each response,** a middleware waits up to 0.5 s for pending writes, so a function instance isn't frozen with writes outstanding.
 - **A failed write** goes to the console only and never fails the request. Errors while the database is down therefore reach only Vercel's one-hour logs.
 - **Retention:** rows older than 30 days are deleted as part of recording, at most once an hour per instance.
 - **What's recorded:** fixed messages and the structured details the code passes. Never request bodies, headers, query strings, or IP addresses, and nothing that can place the user: coordinates or place search text. An exception's own message is recorded as thrown, so code shouldn't put request values in error messages.

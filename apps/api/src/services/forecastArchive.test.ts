@@ -2,6 +2,7 @@ import type { ForecastPoint } from '@rowing/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestDatabase, createUnresponsiveDatabase } from '../../test/database.ts';
 import type { Logger } from '../adapters/http.ts';
+import { createPendingWrites } from '../db/pendingWrites.ts';
 import { createForecastArchive } from './forecastArchive.ts';
 
 const HOUR = 3_600_000;
@@ -26,7 +27,13 @@ async function setup(start = Date.parse('2026-10-27T18:00:00Z')) {
   close = testDb.close;
   const warn = vi.fn<Logger['warn']>();
   let clock = start;
-  const archive = createForecastArchive({ db: testDb.db, logger: { warn }, now: () => clock });
+  const writes = createPendingWrites();
+  const archive = createForecastArchive({
+    db: testDb.db,
+    logger: { warn },
+    writes,
+    now: () => clock,
+  });
   const count = async () =>
     Number(
       (await testDb.client.query<{ n: number }>('select count(*)::int as n from forecast_archive'))
@@ -105,6 +112,18 @@ describe('createForecastArchive (#81)', () => {
     });
   });
 
+  it('names a gauge as unsaved until its forecast is in the database (#166)', async () => {
+    const { archive, count, pause } = await setup();
+    const resume = pause();
+    const issued = '2026-10-27T14:44:00.000Z';
+    const recording = archive.record('MNTM3', issued, points(issued, 90));
+    expect(archive.unsaved()).toEqual(['MNTM3']);
+    resume();
+    await recording;
+    expect(archive.unsaved()).toEqual([]);
+    expect(await count()).toBe(1);
+  });
+
   it('gives up on a database that stops answering, within its time limit', async () => {
     const unresponsive = await createUnresponsiveDatabase();
     try {
@@ -112,6 +131,7 @@ describe('createForecastArchive (#81)', () => {
       const archive = createForecastArchive({
         db: unresponsive.db,
         logger: { warn },
+        writes: createPendingWrites(),
         timeoutMs: 50,
       });
       const issued = '2026-10-27T14:44:00.000Z';
@@ -119,6 +139,7 @@ describe('createForecastArchive (#81)', () => {
       expect(warn).toHaveBeenCalledWith('forecast archive: write failed', {
         error: 'database did not answer within 50 ms',
       });
+      expect(archive.unsaved()).toEqual(['MNTM3']);
     } finally {
       await unresponsive.close();
     }

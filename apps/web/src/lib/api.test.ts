@@ -93,6 +93,26 @@ describe('API client', () => {
     });
   });
 
+  it('asks the API to finish saving a forecast its database was slow to save (#166)', async () => {
+    const saveForecast = vi.fn(async () => {});
+    const slow = clientFor({ saveForecast, unsavedForecasts: () => ['MNTM3'] }).client;
+    await expect(fetchConditions(slow, { lat: 42.6, lon: -72.55 })).resolves.toEqual(conditions);
+    await vi.waitFor(() => expect(saveForecast).toHaveBeenCalledWith('MNTM3'));
+
+    saveForecast.mockClear();
+    const saved = clientFor({ saveForecast, unsavedForecasts: () => [] }).client;
+    await fetchConditions(saved, { lat: 42.6, lon: -72.55 });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(saveForecast).not.toHaveBeenCalled();
+  });
+
+  it('shows conditions even when that save fails', async () => {
+    const saveForecast = vi.fn(async () => Promise.reject(new Error('down')));
+    const { client } = clientFor({ saveForecast, unsavedForecasts: () => ['MNTM3'] });
+    await expect(fetchConditions(client, { lat: 42.6, lon: -72.55 })).resolves.toEqual(conditions);
+    await vi.waitFor(() => expect(saveForecast).toHaveBeenCalled());
+  });
+
   it('throws on an upstream failure, with the message the API sent', async () => {
     const { client, usgs } = clientFor();
     usgs.findNearby.mockResolvedValueOnce({

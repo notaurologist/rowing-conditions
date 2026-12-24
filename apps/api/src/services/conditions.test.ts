@@ -8,11 +8,15 @@ import {
   toSI,
 } from '@rowing/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestDatabase } from '../../test/database.ts';
+import { createTestDatabase, createUnresponsiveDatabase } from '../../test/database.ts';
 import type { SourceError, SourceResult } from '../adapters/http.ts';
 import type { FlowForecastSource, FlowSource, WeatherSource } from '../adapters/types.ts';
+import type { Database } from '../db/client.ts';
+import { createPendingWrites, type PendingWrites } from '../db/pendingWrites.ts';
 import { type ConditionsDeps, FORECAST_HOURS, getConditions } from './conditions.ts';
+import { createForecastArchive } from './forecastArchive.ts';
 import { createSourceCache } from './sourceCache.ts';
+import { saveForecast } from './stageFlow.ts';
 
 const LAT = 42.6;
 const LON = -72.55;
@@ -138,19 +142,29 @@ function adapters() {
 }
 
 let close: () => Promise<void>;
+let db: Database;
+let pause: () => () => void;
 let deps: ConditionsDeps;
 let clock: Date;
+let writes: PendingWrites;
 beforeEach(async () => {
   const database = await createTestDatabase();
-  close = database.close;
+  writes = createPendingWrites({ graceMs: 60_000 });
+  ({ close, db, pause } = database);
   clock = new Date('2026-10-26T12:20:00.000Z');
   deps = {
     ...adapters(),
-    cache: createSourceCache({ db: database.db, logger: { warn: vi.fn() }, now: () => clock }),
+    cache: createSourceCache({
+      db: database.db,
+      logger: { warn: vi.fn() },
+      writes,
+      now: () => clock,
+    }),
     now: () => clock,
   };
 });
 afterEach(async () => {
+  await writes.settle(); // PGlite hangs if it's closed during a query
   await close();
 });
 
@@ -725,7 +739,7 @@ describe('getConditions: a set-aside flow forecast, to show and never compare (#
 describe('getConditions: forecast archive (#81)', () => {
   it('keeps each NWPS forecast it fetches, but not one served from the cache', async () => {
     const record = vi.fn(async () => {});
-    deps = { ...deps, archive: { record, issuedBetween: vi.fn() } };
+    deps = { ...deps, archive: { record, unsaved: () => [], issuedBetween: vi.fn() } };
     await conditions();
     expect(record).toHaveBeenCalledWith('MNTM3', '2026-10-26T06:00:00.000Z', flowForecast);
     record.mockClear();
@@ -735,11 +749,91 @@ describe('getConditions: forecast archive (#81)', () => {
 
   it('keeps nothing when NWPS has no forecast', async () => {
     const record = vi.fn(async () => {});
-    deps = { ...deps, archive: { record, issuedBetween: vi.fn() } };
+    deps = { ...deps, archive: { record, unsaved: () => [], issuedBetween: vi.fn() } };
     vi.mocked(deps.nwps.getStageFlow).mockResolvedValue(
       ok({ observed: [], forecast: [], issuedAt: null }),
     );
     await conditions();
+    expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe('getConditions with a slow database (#166)', () => {
+  it('asks each source once and archives the forecast when the database answers late', async () => {
+    const resume = pause();
+    const slow = createPendingWrites({ graceMs: 5 });
+    const warn = vi.fn();
+    const archive = createForecastArchive({ db, logger: { warn }, writes: slow });
+    const cache = createSourceCache({
+      db,
+      logger: { warn },
+      writes: slow,
+      now: () => clock,
+      patienceMs: 5,
+    });
+    deps = { ...deps, cache, archive };
+    // The rule set names the forecast point the display gauge leads to, so both need MNTM3's
+    // forecast, at different moments.
+    const r = await conditions({ flowGaugeRefs: ['nwps:MNTM3'] });
+    expect(r.sources.map((s) => s.status)).toEqual(['ok', 'ok', 'ok']);
+    for (const call of [
+      deps.usgs.getGauge,
+      deps.usgs.getLatest,
+      deps.nwps.getStageFlow,
+      deps.nws.getPoint,
+      deps.nws.getHourlyForecast,
+      deps.nws.getCurrent,
+      deps.nws.getAlerts,
+    ])
+      expect(call).toHaveBeenCalledTimes(1);
+
+    // The response needn't wait for the save. The client's follow-up finishes it, from memory.
+    expect(archive.unsaved()).toEqual(['MNTM3']);
+    const saving = saveForecast({ nwps: deps.nwps, cache, archive }, 'MNTM3');
+    resume();
+    await saving;
+    expect(archive.unsaved()).toEqual([]);
+    expect(deps.nwps.getStageFlow).toHaveBeenCalledTimes(1);
+    const kept = await archive.issuedBetween('MNTM3', '2026-10-26T00:00:00Z', T0);
+    expect(kept.map((f) => f.issuedAt)).toEqual(['2026-10-26T06:00:00.000Z']);
+  });
+
+  it('answers from the sources alone when the database never answers', async () => {
+    const unresponsive = await createUnresponsiveDatabase();
+    const slow = createPendingWrites({ graceMs: 5 });
+    const options = { db: unresponsive.db, logger: { warn: vi.fn() }, writes: slow, timeoutMs: 50 };
+    try {
+      deps = {
+        ...deps,
+        cache: createSourceCache({ ...options, patienceMs: 5 }),
+        archive: createForecastArchive(options),
+      };
+      const r = await conditions();
+      await slow.settle();
+      expect(r.sources.map((s) => s.status)).toEqual(['ok', 'ok', 'ok']);
+      expect(r.forecast[1]?.values).toMatchObject({ windSpeed: 3, flow: toSI(3.4, 'kcfs') });
+    } finally {
+      await unresponsive.close();
+    }
+  });
+});
+
+describe('saveForecast (#166)', () => {
+  it('saves the forecast from an instance that never saw it, by asking NWPS', async () => {
+    const archive = createForecastArchive({ db, logger: { warn: vi.fn() }, writes });
+    await saveForecast({ nwps: deps.nwps, cache: deps.cache, archive }, 'MNTM3');
+    await writes.settle();
+    // A repeat finds it in the cache, and keeps it once.
+    await saveForecast({ nwps: deps.nwps, cache: deps.cache, archive }, 'MNTM3');
+    expect(deps.nwps.getStageFlow).toHaveBeenCalledTimes(1);
+    expect(await archive.issuedBetween('MNTM3', '2026-10-26T00:00:00Z', T0)).toHaveLength(1);
+  });
+
+  it('keeps nothing when NWPS fails and nothing is stored', async () => {
+    const record = vi.fn(async () => {});
+    vi.mocked(deps.nwps.getStageFlow).mockResolvedValue(fail('nwps'));
+    const archive = { record, unsaved: () => [], issuedBetween: vi.fn() };
+    await saveForecast({ nwps: deps.nwps, cache: deps.cache, archive }, 'MNTM3');
     expect(record).not.toHaveBeenCalled();
   });
 });

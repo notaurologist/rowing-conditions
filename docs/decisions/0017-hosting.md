@@ -47,3 +47,4 @@ Free-tier terms as of October 26, 2026, from each provider's own docs:
 ## Outcome
 - 2026-10-26: Deployed (#34); cold start 1.82 s for the first conditions request after 17 minutes idle. Kept.
 - 2026-10-27: Jason dropped formal testers and the feedback channel (#125, #39, #40). No usage re-check after the first week is on record.
+- 2026-12-24: The first load after a day without use took 10.2 s, because Neon archives an unused branch after 24 hours and restores it on the next connection (#166). The API now waits about 1 s for a slow database instead. Kept.
