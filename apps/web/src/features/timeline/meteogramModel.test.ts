@@ -227,7 +227,6 @@ describe('meteogramModel limits', () => {
   it('has no limits, status or windows without a rule set', () => {
     const m = model({ ruleSet: { ...clubA, boatClasses: [] } });
     expect(m.rows.every((r) => r.limits.length === 0)).toBe(true);
-    expect(m.statuses).toEqual([]);
     expect(m.windows).toEqual([]);
   });
 
@@ -468,16 +467,10 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
         conditions,
         ruleSet: { ...clubA, thresholds: [limit('flow', 'max', 20_000, 'cfs')] },
       });
-      return [said(row(m, 'flow'), HOUR_6), m.statuses[0]?.spans[1]?.words];
+      return said(row(m, 'flow'), HOUR_6);
     };
-    expect(readout(16_000)).toEqual([
-      '16,000 cfs · NWPS forecast · close to limit',
-      'Today 9 AM to 6:20 PM, flow forecast doesn’t match the gauge, flow forecast close to the limit',
-    ]);
-    expect(readout(14_000)).toEqual([
-      '14,000 cfs · NWPS forecast',
-      'Today 9 AM to 6:20 PM, flow forecast doesn’t match the gauge',
-    ]);
+    expect(readout(16_000)).toBe('16,000 cfs · NWPS forecast · close to limit');
+    expect(readout(14_000)).toBe('14,000 cfs · NWPS forecast');
   });
 
   it('says when the gauge can’t confirm the forecast, never that they don’t match (#169)', () => {
@@ -493,20 +486,11 @@ describe('meteogramModel margins never contradict the status (#163)', () => {
         ruleSet: { ...clubA, thresholds: [limit('flow', 'max', 20_000, 'cfs')] },
       });
       expect(JSON.stringify(m)).not.toMatch(/match (the )?gauge/);
-      return [said(row(m, 'flow'), HOUR_6), m.statuses[0]?.spans[0]?.words];
+      return said(row(m, 'flow'), HOUR_6);
     };
-    expect(show(10_000)).toEqual([
-      "10,000 cfs · 10,000 under · gauge can't confirm",
-      'Today 8 AM to 6:20 PM, gauge can’t confirm the flow forecast',
-    ]);
-    expect(show(15_600)).toEqual([
-      "15,600 cfs · 4,400 under · gauge can't confirm · close to limit",
-      'Today 8 AM to 6:20 PM, gauge can’t confirm the flow forecast, flow forecast close to the limit',
-    ]);
-    expect(show(21_000)).toEqual([
-      "21,000 cfs · 1,000 over · gauge can't confirm",
-      'Today 8 AM to 6:20 PM',
-    ]);
+    expect(show(10_000)).toBe("10,000 cfs · 10,000 under · gauge can't confirm");
+    expect(show(15_600)).toBe("15,600 cfs · 4,400 under · gauge can't confirm · close to limit");
+    expect(show(21_000)).toBe("21,000 cfs · 1,000 over · gauge can't confirm");
   });
 
   it('ignores a limit for another boat class', () => {
@@ -569,30 +553,15 @@ describe('meteogramModel when current weather is the forecast (#163)', () => {
   });
 });
 
-describe('meteogramModel status and windows', () => {
-  it('turns the periods into spans, dawn to dusk, so they match the windows', () => {
+describe('meteogramModel windows and limits', () => {
+  it('gives the windows dawn to dusk, on the chart’s hours', () => {
     const m = model();
-    const spans = m.statuses[0]?.spans ?? [];
-    expect(spans.map((s) => s.status)).toEqual([
-      'outside',
-      'probablyWithin',
-      'probablyWithin',
-      'outside',
-    ]);
-    expect(spans[0]).toMatchObject({ from: 0, to: 6, words: 'Today 8 AM to 2 PM' });
-    // Night is blank: today's span ends at dusk, and tomorrow's starts at dawn.
-    expect(spans[1]).toMatchObject({
-      from: 6,
-      words: 'Today 2 PM to 6:20 PM, flow forecast close to the limit',
-    });
-    expect(spans[2]?.words).toBe('Tomorrow 6:49 AM to 6:18 PM, flow forecast close to the limit');
-    // The probable spans are the windows.
-    for (const [i, w] of m.windows.entries()) {
-      expect(spans[i + 1]).toMatchObject({ from: w.from, to: w.to });
-    }
+    expect(m.windows[0]).toMatchObject({ from: 6, probable: true });
+    expect(m.windows[0]?.to).toBeCloseTo(10 + 20 / 60, 5); // 6:20 PM, dusk
+    expect(m.windows[1]?.from).toBeCloseTo(22 + 49 / 60, 5); // 6:49 AM tomorrow, dawn
   });
 
-  it('gives each attached rule set its own strip, and draws only the selected one’s limits', () => {
+  it('draws only the selected rule set’s limits', () => {
     // A second club on the same water: one class, and a flow limit of 20 kcfs instead of 3,100 cfs.
     const clubB: RuleSet = {
       id: 'rs-b',
@@ -610,25 +579,15 @@ describe('meteogramModel status and windows', () => {
       ],
     };
     const conditions = data();
-    const a = evaluateLocation(conditions, location, clubA, NOW);
     const b = evaluateLocation(conditions, location, clubB, NOW);
-    if (!a || !b) throw new Error('expected evaluations');
     const m = meteogramModel({
       conditions,
       location,
       units: 'us',
       now: NOW,
       evaluated: b,
-      alongside: [a, b],
     });
 
-    expect(m.statuses.map((s) => [s.name, s.sub, s.selected])).toEqual([
-      ['Club A', '1x and 2x', false],
-      ['Club B', 'all limits', true],
-    ]);
-    // Club A is outside early on (flow over 3,100 cfs); Club B is within for every hour.
-    expect(m.statuses[0]?.spans[0]).toMatchObject({ from: 0, to: 6, status: 'outside' });
-    expect(m.statuses[1]?.spans.every((s) => s.status === 'within')).toBe(true);
     expect(row(m, 'flow').limits.map((l) => l.value)).toEqual([20000]);
     expect(row(m, 'wind').limits).toEqual([]);
   });
@@ -670,6 +629,22 @@ describe('meteogramModel status and windows', () => {
   it('starts the readout at the next window', () => {
     expect(model().defaultHour).toBe(6);
     expect(model({ ruleSet: { ...clubA, boatClasses: [] } }).defaultHour).toBe(0);
+  });
+
+  it('starts at the window’s first whole hour, or the hour it falls in when it has none', () => {
+    // Every hour is within, but the window is only what the rule set's daylight allows.
+    const at = (minutesBeforeSunrise: number, minutesAfterSunset: number) =>
+      model({
+        ruleSet: {
+          ...clubA,
+          thresholds: clubA.thresholds.map((t) => ({ ...t, comparison: 'max', value: 1e6 })),
+          daylight: { minutesBeforeSunrise, minutesAfterSunset },
+        },
+      }).defaultHour;
+    // Sunrise is 7:16 AM and sunset 5:51 PM; the forecast starts at 8 AM today.
+    expect(at(30, -600)).toBe(23); // 6:47 to 7:50 AM tomorrow: 7 AM
+    expect(at(0, -600)).toBe(23); // 7:17 to 7:50 AM tomorrow holds no whole hour: 7 AM again
+    expect(at(0, -500)).toBe(0); // under way now
   });
 
   describe('when new data moves the hours along (#177)', () => {

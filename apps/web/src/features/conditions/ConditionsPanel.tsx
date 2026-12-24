@@ -1,4 +1,4 @@
-import { type DisplaySystem, maxAgeHours } from '@rowing/core';
+import type { DisplaySystem } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
 import { formatAge, formatTime } from '../../lib/format.ts';
 import {
@@ -6,6 +6,7 @@ import {
   alertTimes,
   type ConditionRow,
   conditionRows,
+  measuredGroups,
   sourceNotices,
   todaysDaylight,
 } from './conditionRows.ts';
@@ -17,72 +18,14 @@ interface Props {
   conditions: Conditions;
   units: DisplaySystem;
   now: string;
+  gaugeRef?: string | undefined; // the gauge the location was saved with
   waterTempNeeded?: boolean; // a rule set has a water or combined temperature limit
 }
 
-function Freshness({
-  row,
-  now,
-  timeZone,
-}: {
-  row: ConditionRow;
-  now: string;
-  timeZone: string | null;
-}) {
-  if (!row.observedAt) return null;
-  const at = (time: string) => formatTime(time, now, timeZone);
-  if (row.kind === 'forecast') {
-    // The hour it's for says nothing about how old the forecast is, so its update time is given too.
-    const updated = row.forecastUpdatedAt
-      ? `updated ${at(row.forecastUpdatedAt)} (${formatAge(row.forecastUpdatedAt, now)})`
-      : 'update time unknown';
-    return (
-      <span>
-        For {at(row.observedAt)}, {updated}
-      </span>
-    );
-  }
+function Row({ row }: { row: ConditionRow }) {
   return (
-    <span>
-      Observed {at(row.observedAt)} ({formatAge(row.observedAt, now)})
-    </span>
-  );
-}
-
-function FreshnessFlag({ row }: { row: ConditionRow }) {
-  if (row.freshness === 'stale' && row.kind) {
-    const limit = maxAgeHours[row.metric][row.kind];
-    const age =
-      row.kind === 'forecast'
-        ? `the forecast was updated more than ${limit} h ago`
-        : `older than ${limit} h`;
-    return (
-      <p className="flag">
-        <span aria-hidden="true">⚠ </span>
-        Stale: {age}, so it isn't compared against limits.
-      </p>
-    );
-  }
-  if (row.freshness === 'future') {
-    return (
-      <p className="flag">
-        <span aria-hidden="true">⚠ </span>
-        Dated in the future, which points to a clock or source error. It isn't compared against
-        limits.
-      </p>
-    );
-  }
-  return null;
-}
-
-// Beside the words, never instead of them.
-const TREND_SYMBOLS = { rising: '↑', falling: '↓', stable: '→', unknown: '?' } as const;
-
-function Row({ row, now, timeZone }: { row: ConditionRow; now: string; timeZone: string | null }) {
-  const flagged = row.freshness !== undefined && row.freshness !== 'fresh';
-  return (
-    <li className={`reading${flagged ? ' reading-flagged' : ''}`}>
-      <span className="reading-label">{row.label}</span>
+    <li className="reading">
+      <span className="reading-label">{row.label}</span>{' '}
       {row.state === 'value' ? (
         <span className="reading-value">
           <span className="reading-number">{row.value}</span> {row.unit}
@@ -90,31 +33,54 @@ function Row({ row, now, timeZone }: { row: ConditionRow; now: string; timeZone:
       ) : (
         <span className="reading-missing">{row.message}</span>
       )}
-      {row.trend && (
-        <span className={`reading-trend reading-trend-${row.trend.direction}`}>
-          <span aria-hidden="true">{TREND_SYMBOLS[row.trend.direction]} </span>
-          {row.trend.text}
+      {row.notes.map((note) => (
+        <span key={note} className="reading-note">
+          {note}
         </span>
-      )}
-      {(row.source || row.observedAt) && (
-        <span className="reading-meta">
-          {row.source}
-          {row.source && row.observedAt && ' · '}
-          <Freshness row={row} now={now} timeZone={timeZone} />
-        </span>
-      )}
-      {row.qualifiers.length > 0 && (
-        <span className="qualifiers">
-          {row.qualifiers.map((q) => (
-            <span key={q.qualifier} className={`tag${q.disqualifying ? ' tag-warning' : ''}`}>
-              {q.label}
-              {q.disqualifying && ': not compared against limits'}
-            </span>
-          ))}
-        </span>
-      )}
-      <FreshnessFlag row={row} />
+      ))}
     </li>
+  );
+}
+
+// The source and time of every reading, on a tap (decision 0040). What can't wait for a tap is in
+// each row's notes.
+function Measured({
+  rows,
+  conditions,
+  now,
+}: {
+  rows: readonly ConditionRow[];
+  conditions: Conditions;
+  now: string;
+}) {
+  const { timezone: zone, place } = conditions.location;
+  const groups = measuredGroups(rows, now, zone);
+  if (groups.length === 0) return null;
+  return (
+    <details className="measured">
+      <summary>Where and when these were measured</summary>
+      <dl>
+        {groups.map((g) => (
+          <div key={g.labels.join()}>
+            <dt>{g.labels.join(', ')}</dt>
+            <dd>
+              {g.source}. {g.when}.
+              {g.qualifiers.length > 0 && ` Marked by the source: ${g.qualifiers.join(', ')}.`}
+            </dd>
+            {g.trends.map((t) => (
+              <dd key={t.label}>
+                {g.labels.length > 1 && `${t.label}: `}
+                {t.text}.
+              </dd>
+            ))}
+          </div>
+        ))}
+      </dl>
+      <p>
+        {place ? `Near ${place}. ` : ''}
+        Times are local to the location{zone ? ` (${zone})` : ''}.
+      </p>
+    </details>
   );
 }
 
@@ -167,17 +133,18 @@ function Alerts({ conditions, now }: { conditions: Conditions; now: string }) {
   );
 }
 
-export function ConditionsPanel({ conditions, units, now, waterTempNeeded = false }: Props) {
-  const zone = conditions.location.timezone;
+export function ConditionsPanel({
+  conditions,
+  units,
+  now,
+  gaugeRef,
+  waterTempNeeded = false,
+}: Props) {
+  const rows = conditionRows(conditions, { units, now, waterTempNeeded, gaugeRef });
   const notices = sourceNotices(conditions);
   return (
     <section className="conditions" aria-labelledby="conditions-heading">
       <h2 id="conditions-heading">Current conditions</h2>
-      <p className="hint">
-        {conditions.location.place ? `Near ${conditions.location.place}. ` : ''}
-        Times are local to the location{zone ? ` (${zone})` : ''}.
-      </p>
-
       {notices.map((n) => (
         <p key={n.source} role="alert" className="notice notice-error">
           {n.status === 'error' ? (
@@ -195,10 +162,11 @@ export function ConditionsPanel({ conditions, units, now, waterTempNeeded = fals
       ))}
 
       <ul className="readings">
-        {conditionRows(conditions, { units, now, waterTempNeeded }).map((row) => (
-          <Row key={row.metric} row={row} now={now} timeZone={zone} />
+        {rows.map((row) => (
+          <Row key={row.metric} row={row} />
         ))}
       </ul>
+      <Measured rows={rows} conditions={conditions} now={now} />
 
       <h3>Daylight today</h3>
       <Daylight conditions={conditions} now={now} />

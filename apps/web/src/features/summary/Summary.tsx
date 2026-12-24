@@ -1,5 +1,7 @@
+import type { GaugeRef } from '@rowing/core';
 import type { Conditions } from '../../lib/api.ts';
-import { tidyGaugeName } from '../../lib/format.ts';
+import { gaugeId, tidyGaugeName } from '../../lib/format.ts';
+import { gaugeUnreached } from '../../lib/gaugeStatus.ts';
 import { ALERTS_HEADING_ID } from '../conditions/ConditionsPanel.tsx';
 import type { LocationEvaluation } from '../timeline/evaluateLocation.ts';
 import { alertsLine } from './alertsLine.ts';
@@ -7,17 +9,25 @@ import { headlineParts, summaryModel } from './summaryModel.ts';
 
 // The top of the main screen: the answer as the page's heading, why it is only
 // probable, and any NWS alerts by name.
+function ownGauge(conditions: Conditions, gaugeRef: string | undefined): string {
+  if (!gaugeRef) return 'Weather only, no gauge';
+  const id = gaugeId(gaugeRef as GaugeRef);
+  return gaugeUnreached(conditions, gaugeRef) ? `Couldn’t reach the gauge (${id})` : id;
+}
+
 export function Summary({
   conditions,
   evaluated,
   alongside,
   now,
+  gaugeRef,
   onEditLimits,
 }: {
   conditions: Conditions;
   evaluated: LocationEvaluation | null;
   alongside?: readonly LocationEvaluation[];
   now: string;
+  gaugeRef?: string | undefined; // the gauge the location was saved with
   onEditLimits: () => void;
 }) {
   const summary = summaryModel({ conditions, evaluated, alongside, now });
@@ -26,7 +36,7 @@ export function Summary({
   // Where the answer's flow comes from: the rule set's own gauge, else the location's.
   const place =
     evaluated?.flowGauge?.name ??
-    (conditions.gauge ? tidyGaugeName(conditions.gauge.name) : 'Weather only, no gauge');
+    (conditions.gauge ? tidyGaugeName(conditions.gauge.name) : ownGauge(conditions, gaugeRef));
   const rules = evaluated ? `${evaluated.ruleSet.name}, ${evaluated.boatClassName}` : null;
 
   return (

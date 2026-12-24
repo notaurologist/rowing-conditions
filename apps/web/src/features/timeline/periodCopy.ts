@@ -14,6 +14,12 @@ function localDate(time: string, timeZone: string | null): string {
   return new Date(time).toLocaleDateString('en-CA', { timeZone: timeZone ?? undefined });
 }
 
+/** "Today 7 AM", "Tomorrow 7 AM", "Wed 7 AM". The forecast is 2 days, so a weekday is enough. */
+export function hourLabel(time: string, now: string, timeZone: string | null): string {
+  const day = dayLabel(time, now, timeZone).split(',')[0];
+  return `${day} ${formatClock(time, timeZone)}`;
+}
+
 /** "Today", "Tomorrow", or "Wed, Oct 28", by the location's local date. */
 export function dayLabel(time: string, now: string, timeZone: string | null): string {
   const day = localDate(time, timeZone);

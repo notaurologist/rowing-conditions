@@ -5,6 +5,7 @@ import type { Conditions } from '../../lib/api.ts';
 import {
   type ConditionRow,
   conditionRows,
+  measuredGroups,
   sourceNotices,
   todaysDaylight,
 } from './conditionRows.ts';
@@ -57,12 +58,36 @@ describe('conditionRows', () => {
       expect(r.observedAt, r.metric).toBeTruthy();
     }
     expect(row(rows, 'flow')).toMatchObject({
-      source: 'USGS gauge: CONNECTICUT RIVER NEAR NORTHFIELD, MA',
+      source: 'USGS gauge: Connecticut River near Northfield, MA',
       observedAt: '2026-10-26T01:00:00.000Z',
       kind: 'observation',
       freshness: 'fresh',
     });
     expect(row(rows, 'airTemp').source).toBe('NWS station: Orange Municipal Airport, 13.5 mi away');
+  });
+
+  it('tells an unreachable gauge from a location without one (#185)', () => {
+    const conditions = base();
+    delete conditions.gauge;
+    conditions.current = conditions.current.filter((r) => r.source !== 'usgs');
+    conditions.sources = [{ id: 'usgs', status: 'error', message: 'HTTP 429' }];
+    const messages = (gaugeRef?: string) => {
+      const rows = conditionRows(conditions, { units: 'us', now: NOW, gaugeRef });
+      return (['waterTemp', 'flow', 'gaugeHeight'] as const).map((m) => row(rows, m).message);
+    };
+    expect(messages('usgs:USGS-01161280')).toEqual(Array(3).fill("Couldn't reach the gauge"));
+    expect(messages()).toEqual(Array(3).fill('No gauge for this location (weather only)'));
+  });
+
+  it('gives a source and time once for the readings that share them', () => {
+    const rows = conditionRows(base(), { units: 'us', now: NOW });
+    const groups = measuredGroups(rows, NOW, 'America/New_York');
+    expect(groups.flatMap((g) => g.labels).sort()).toEqual(
+      rows.flatMap((r) => (r.source ? [r.label] : [])).sort(),
+    );
+    const keys = groups.map((g) => [g.source, g.when, ...g.qualifiers].join());
+    expect(new Set(keys).size).toBe(groups.length);
+    expect(groups.length).toBeLessThan(rows.length);
   });
 
   it('labels weather taken from the forecast when no station is close enough', () => {
