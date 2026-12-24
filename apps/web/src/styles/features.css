@@ -86,6 +86,10 @@
   cursor: pointer;
 }
 
+.gauge-farther-note {
+  margin: 0 0 8px;
+}
+
 .gauge-option input {
   margin-top: 4px;
 }

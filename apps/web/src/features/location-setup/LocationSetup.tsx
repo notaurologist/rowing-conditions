@@ -8,6 +8,7 @@ import { useHoldUpdate } from '../../lib/appUpdate.ts';
 import { loadOnDemand, useUnsavedEntry } from '../../lib/loadOnDemand.ts';
 import { useAppStorage, useStoredData } from '../../lib/useStoredData.ts';
 import { GaugeChoice, type NearbyState } from './GaugeChoice.tsx';
+import { gaugesInReach } from './gaugesInReach.ts';
 import { newLocation } from './newLocation.ts';
 import { PlaceSearch } from './PlaceSearch.tsx';
 
@@ -16,6 +17,8 @@ const LocationMap = lazy(() => loadOnDemand('LocationMap', () => import('./Locat
 
 // The API's default search radius for /gauges/nearby.
 const NEARBY_RADIUS_KM = 25;
+// For a gauge on the same river but well upstream or downstream, only when asked for.
+const FARTHER_RADIUS_KM = 50;
 
 interface Props {
   onSaved: (id: string) => void;
@@ -31,6 +34,7 @@ export function LocationSetup({ onSaved, onCancel }: Props) {
   const [override, setOverride] = useState<GaugeRef | null | undefined>(undefined);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [lookFarther, setLookFarther] = useState(false);
   useUnsavedEntry(point !== null || name !== '' || locating);
   useHoldUpdate();
 
@@ -38,6 +42,12 @@ export function LocationSetup({ onSaved, onCancel }: Props) {
     queryKey: ['gauges', 'nearby', point?.lat, point?.lon],
     queryFn: () => fetchNearbyGauges(api, point as Coordinates),
     enabled: point !== null,
+  });
+
+  const fartherQuery = useQuery({
+    queryKey: ['gauges', 'farther', point?.lat, point?.lon],
+    queryFn: () => fetchNearbyGauges(api, point as Coordinates, FARTHER_RADIUS_KM),
+    enabled: point !== null && lookFarther,
   });
 
   const gauges = nearbyQuery.data ?? [];
@@ -51,12 +61,29 @@ export function LocationSetup({ onSaved, onCancel }: Props) {
         retry: () => void nearbyQuery.refetch(),
       }
     : nearbyQuery.isSuccess
-      ? { status: 'ready', gauges, radiusKm: NEARBY_RADIUS_KM }
+      ? {
+          status: 'ready',
+          gauges: gaugesInReach(gauges, fartherQuery.data ?? []),
+          radiusKm: fartherQuery.isSuccess ? FARTHER_RADIUS_KM : NEARBY_RADIUS_KM,
+          ...(fartherQuery.isSuccess
+            ? {}
+            : {
+                farther: {
+                  status: fartherQuery.isFetching
+                    ? 'loading'
+                    : fartherQuery.isError
+                      ? 'error'
+                      : 'offered',
+                  look: () => (lookFarther ? void fartherQuery.refetch() : setLookFarther(true)),
+                },
+              }),
+        }
       : { status: 'loading' };
 
   const pick = (next: Coordinates) => {
     setPoint(next);
     setOverride(undefined);
+    setLookFarther(false);
     setProblem(null);
   };
 
