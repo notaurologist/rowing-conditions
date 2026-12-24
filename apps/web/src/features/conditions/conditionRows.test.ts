@@ -1,4 +1,4 @@
-import type { DisplaySystem } from '@rowing/core';
+import { type DisplaySystem, freshness } from '@rowing/core';
 import { describe, expect, it } from 'vitest';
 import recorded from '../../../test/fixtures/conditions-northfield.json' with { type: 'json' };
 import type { Conditions } from '../../lib/api.ts';
@@ -71,8 +71,47 @@ describe('conditionRows', () => {
     delete conditions.station;
     const rows = conditionRows(conditions, { units: 'us', now: NOW });
     expect(row(rows, 'airTemp')).toMatchObject({
-      source: 'NWS forecast for this hour',
+      source: 'NWS forecast',
       kind: 'forecast',
+    });
+  });
+
+  describe('forecast-based weather is judged by when the forecast was updated (#164)', () => {
+    const HOUR_FOR = '2026-10-26T02:00:00.000Z';
+    const forecastBased = (forecastUpdatedAt?: string) => {
+      const conditions = base();
+      conditions.currentBasis = 'forecast';
+      delete conditions.station;
+      for (const r of conditions.current) {
+        if (r.source !== 'nws') continue;
+        r.observedAt = HOUR_FOR;
+        if (forecastUpdatedAt) r.forecastUpdatedAt = forecastUpdatedAt;
+      }
+      return conditions;
+    };
+    const airTemp = (conditions: Conditions, now = NOW) =>
+      row(conditionRows(conditions, { units: 'us', now }), 'airTemp');
+
+    it.each([
+      ['2026-10-25T14:20:00.000Z', 'fresh'], // exactly 12 h before NOW
+      ['2026-10-25T14:19:00.000Z', 'stale'],
+      ['2026-10-26T03:30:00.000Z', 'future'],
+    ] as const)('updated at %s is %s, as in evaluation', (updated, expected) => {
+      const r = airTemp(forecastBased(updated));
+      expect(r).toMatchObject({
+        observedAt: HOUR_FOR,
+        forecastUpdatedAt: updated,
+        freshness: expected,
+      });
+      expect(freshness('airTemp', 'forecast', updated, NOW)).toBe(expected);
+    });
+
+    it('does not call a kept copy without an update time fresh, but can tell it is stale', () => {
+      const old = airTemp(forecastBased());
+      expect(old).toMatchObject({ state: 'value', observedAt: HOUR_FOR });
+      expect(old.freshness).toBeUndefined();
+      expect(old.forecastUpdatedAt).toBeUndefined();
+      expect(airTemp(forecastBased(), '2026-10-26T14:01:00.000Z').freshness).toBe('stale');
     });
   });
 

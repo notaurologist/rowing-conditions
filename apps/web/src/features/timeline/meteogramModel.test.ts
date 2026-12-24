@@ -634,12 +634,31 @@ describe('meteogramModel with a rule set that names its flow gauge', () => {
 
 describe('fog and dew point (#42)', () => {
   it('words the NWS fog coverage, and never calls an uncovered hour fog-free', () => {
-    expect(fogWords('patchy')).toEqual({ state: 'fog', text: 'Patchy fog' });
-    expect(fogWords('areas')).toEqual({ state: 'fog', text: 'Areas of fog' });
-    expect(fogWords('unspecified')).toEqual({ state: 'fog', text: 'Fog' });
-    expect(fogWords('frequent')).toEqual({ state: 'fog', text: 'Fog (frequent)' });
-    expect(fogWords(null)).toEqual({ state: 'none', text: 'No fog forecast' });
-    expect(fogWords(undefined)).toEqual({ state: 'unknown', text: 'Fog forecast unknown' });
+    expect(fogWords({ fog: 'patchy' })).toEqual({ state: 'fog', text: 'Patchy fog' });
+    expect(fogWords({ fog: 'areas' })).toEqual({ state: 'fog', text: 'Areas of fog' });
+    expect(fogWords({ fog: 'unspecified' })).toEqual({ state: 'fog', text: 'Fog' });
+    expect(fogWords({ fog: 'frequent' })).toEqual({ state: 'fog', text: 'Fog (frequent)' });
+    expect(fogWords({ fog: null })).toEqual({ state: 'none', text: 'No fog forecast' });
+    expect(fogWords({ fog: undefined })).toEqual({
+      state: 'unknown',
+      text: 'Fog forecast unknown',
+    });
+  });
+
+  it('names the kind of fog, and every kind an hour lists (#164)', () => {
+    const words = (...fogEntries: NonNullable<Parameters<typeof fogWords>[0]['fogEntries']>) =>
+      fogWords({ fog: fogEntries[0]?.coverage, fogEntries }).text;
+    expect(words({ kind: 'freezing_fog', coverage: 'patchy' })).toBe('Patchy freezing fog');
+    expect(words({ kind: 'freezing_fog', coverage: 'unspecified' })).toBe('Freezing fog');
+    expect(words({ kind: 'freezing_fog', coverage: 'likely' })).toBe('Freezing fog likely');
+    expect(words({ kind: 'ice_fog', coverage: 'areas' })).toBe('Areas of ice fog');
+    expect(words({ kind: 'ice_fog', coverage: 'brief' })).toBe('Ice fog (brief)');
+    expect(
+      words({ kind: 'freezing_fog', coverage: 'patchy' }, { kind: 'fog', coverage: 'areas' }),
+    ).toBe('Patchy freezing fog, areas of fog');
+    expect(words({ kind: 'fog', coverage: 'patchy' }, { kind: 'fog', coverage: 'patchy' })).toBe(
+      'Patchy fog',
+    );
   });
 
   it('gives the dew point gap as a temperature difference, without the 32° offset', () => {
@@ -655,11 +674,17 @@ describe('fog and dew point (#42)', () => {
       p.values.dewPoint = (p.values.airTemp ?? 0) - 2;
       p.provenance.dewPoint = { kind: 'forecast', asOf: NOW, source: 'nws' };
       if (i === 3) p.fog = 'patchy';
+      else if (i === 5)
+        Object.assign(p, {
+          fog: 'areas',
+          fogEntries: [{ kind: 'freezing_fog', coverage: 'areas' }],
+        });
       else if (i < 6) p.fog = null;
     }
     const m = model({ conditions });
     expect(m.hours[3]?.fog).toEqual({ state: 'fog', text: 'Patchy fog' });
     expect(m.hours[4]?.fog.state).toBe('none');
+    expect(m.hours[5]?.fog).toEqual({ state: 'fog', text: 'Areas of freezing fog' });
     expect(m.hours[10]?.fog.state).toBe('unknown');
     expect(row(m, 'airTemp').readouts[5]).toMatch(/· 4° above dew point$/);
   });

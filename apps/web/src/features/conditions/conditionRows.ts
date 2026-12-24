@@ -52,9 +52,10 @@ export interface ConditionRow {
   unit?: string;
   message?: string;
   source?: string;
-  observedAt?: string;
+  observedAt?: string; // for a forecast, the hour the value is for
+  forecastUpdatedAt?: string; // forecasts only; absent when it isn't known
   kind?: 'observation' | 'forecast';
-  freshness?: Freshness;
+  freshness?: Freshness; // absent when there's no reading, or its age can't be judged
   qualifiers: QualifierLabel[];
   trend?: TrendLabel; // flow and gauge height, when there's a value
 }
@@ -109,7 +110,22 @@ function sourceText(conditions: Conditions, reading: Reading, units: DisplaySyst
     const { name, distanceKm } = conditions.station;
     return `NWS station: ${name}, ${formatDistanceKm(distanceKm, units)} away`;
   }
-  return 'NWS forecast for this hour';
+  return 'NWS forecast';
+}
+
+// As evaluation judges it: a measurement by when it was taken, a forecast by when it was updated
+// (#164). A copy kept from before update times were sent has only the hour. That can show the
+// forecast is too old, since it was updated before the hour ended, but never that it's fresh.
+function readingFreshness(
+  metric: RowMetric,
+  kind: 'observation' | 'forecast',
+  reading: Reading,
+  now: string,
+): Freshness | undefined {
+  if (kind === 'observation') return freshness(metric, kind, reading.observedAt, now);
+  if (reading.forecastUpdatedAt) return freshness(metric, kind, reading.forecastUpdatedAt, now);
+  const byHour = freshness(metric, kind, reading.observedAt, now);
+  return byHour === 'fresh' ? undefined : byHour;
 }
 
 function formatReading(metric: RowMetric, value: number, units: DisplaySystem) {
@@ -130,7 +146,7 @@ const UNKNOWN_TREND: Record<Extract<Trend, { direction: 'unknown' }>['reason'], 
 function trendLabel(
   conditions: Conditions,
   metric: TrendMetric,
-  freshness: Freshness,
+  freshness: Freshness | undefined,
   { units, now }: { units: DisplaySystem; now: string },
 ): TrendLabel {
   const trend = conditions.trends.find((t) => t.metric === metric);
@@ -209,13 +225,17 @@ export function conditionRows(
       reading.source === 'nws' && conditions.currentBasis === 'forecast'
         ? 'forecast'
         : 'observation';
+    const judged = readingFreshness(metric, kind, reading, now);
     const shared = {
       metric,
       label,
       source: sourceText(conditions, reading, units),
       observedAt: reading.observedAt,
+      ...(kind === 'forecast' && reading.forecastUpdatedAt
+        ? { forecastUpdatedAt: reading.forecastUpdatedAt }
+        : {}),
       kind,
-      freshness: freshness(metric, kind, reading.observedAt, now),
+      ...(judged ? { freshness: judged } : {}),
       qualifiers: (reading.qualifiers ?? []).map((qualifier) => ({
         qualifier,
         label: QUALIFIER_LABELS[qualifier],
@@ -235,7 +255,7 @@ export function conditionRows(
       ...formatReading(metric, reading.value, units),
     } as const;
     return metric === 'flow' || metric === 'gaugeHeight'
-      ? { ...value, trend: trendLabel(conditions, metric, shared.freshness, { units, now }) }
+      ? { ...value, trend: trendLabel(conditions, metric, judged, { units, now }) }
       : value;
   }).filter(
     (row) => !(row.metric === 'waterTemp' && row.state === 'notReported' && !waterTempNeeded),

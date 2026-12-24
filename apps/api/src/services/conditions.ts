@@ -66,6 +66,14 @@ export interface ConditionsInput {
   flowGaugeRefs?: GaugeRef[]; // gauges named by rule sets for their flow limits
 }
 
+// One source call. A lookup finds where to ask (a gauge's metadata, the NWS grid) and is cached
+// for days: its failure counts toward the source's status, but its age isn't the data's (#164).
+interface SourceCall {
+  source: SourceId;
+  result: CachedResult<unknown>;
+  lookup: boolean;
+}
+
 interface River {
   gauge: Gauge | null;
   latest: Reading[];
@@ -95,12 +103,20 @@ export async function getConditions(
   const { lat, lon } = input;
   const { cache, usgs, nwps, nws } = deps;
   const point = `${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const results: { source: SourceId; result: CachedResult<unknown> }[] = [];
-  const track = async <T>(source: SourceId, pending: Promise<CachedResult<T>>) => {
+  const calls: SourceCall[] = [];
+  const record = async <T>(
+    source: SourceId,
+    pending: Promise<CachedResult<T>>,
+    lookup: boolean,
+  ) => {
     const result = await pending;
-    results.push({ source, result });
+    calls.push({ source, result, lookup });
     return result.status === 'error' ? undefined : result.data;
   };
+  const track = <T>(source: SourceId, pending: Promise<CachedResult<T>>) =>
+    record(source, pending, false);
+  const trackLookup = <T>(source: SourceId, pending: Promise<CachedResult<T>>) =>
+    record(source, pending, true);
 
   // Recent readings of one metric. A failure leaves only the trend unknown, so it isn't
   // reported as the source failing.
@@ -130,7 +146,7 @@ export async function getConditions(
         }),
       );
     const nwpsGauge = (identifier: string) =>
-      track(
+      trackLookup(
         'nwps',
         cache.get(`nwps:gauge:${identifier}`, cacheTtlMs.gaugeMetadata, Gauge.nullable(), () =>
           nwps.getGauge(identifier),
@@ -145,7 +161,7 @@ export async function getConditions(
 
     const usgsNumber = id.replace(/^USGS-/, '');
     const [gauge, latest, forecastPoint, ...histories] = await Promise.all([
-      track(
+      trackLookup(
         'usgs',
         cache.get(`usgs:gauge:${id}`, cacheTtlMs.gaugeMetadata, Gauge.nullable(), () =>
           usgs.getGauge(id),
@@ -176,7 +192,7 @@ export async function getConditions(
   );
 
   const [weatherPoint, weather, current, alerts, display, ...named] = await Promise.all([
-    track(
+    trackLookup(
       'nws',
       cache.get(`nws:point:${point}`, cacheTtlMs.nwsPoint, WeatherPointPayload, () =>
         nws.getPoint(lat, lon),
@@ -218,6 +234,7 @@ export async function getConditions(
       values: { ...w?.values, ...r?.values },
       provenance: { ...w?.provenance, ...r?.provenance },
       ...(w?.fog !== undefined ? { fog: w.fog } : {}),
+      ...(w?.fogEntries ? { fogEntries: w.fogEntries } : {}),
     };
     return i === 0 ? withLatestMeasurements(point, measured) : point;
   });
@@ -308,20 +325,26 @@ export async function getConditions(
       status: alertsResult.status,
       ...(alertsResult.status === 'error' ? {} : { fetchedAt: alertsResult.fetchedAt }),
     },
-    sources: summarize(results),
+    sources: summarize(calls),
   };
 }
 
-// One status per source: an error anywhere wins, then stale, then ok.
-function summarize(results: { source: SourceId; result: CachedResult<unknown> }[]): SourceStatus[] {
+// One status per source: an error anywhere wins, then stale, then ok. fetchedAt is the oldest data,
+// lookups aside; a source with only lookups here supplied no data, so it has none.
+function summarize(calls: readonly SourceCall[]): SourceStatus[] {
   const order: SourceStatus['id'][] = ['usgs', 'nwps', 'nws'];
   return order.flatMap((id) => {
-    const mine = results.filter((r) => r.source === id).map((r) => r.result);
+    const used = calls.filter((c) => c.source === id);
+    const mine = used.map((c) => c.result);
     if (mine.length === 0) return [];
     const failed = mine.find((r) => r.status === 'error');
     const stale = mine.find((r) => r.status === 'stale');
     const status = failed ? 'error' : stale ? 'stale' : 'ok';
-    const times = mine.flatMap((r) => (r.status === 'error' ? [] : [r.fetchedAt])).sort();
+    const times = used
+      .flatMap(({ result, lookup }) =>
+        lookup || result.status === 'error' ? [] : [result.fetchedAt],
+      )
+      .sort();
     const problem = failed ?? stale;
     return [
       {

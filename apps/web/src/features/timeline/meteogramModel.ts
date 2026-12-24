@@ -5,6 +5,8 @@ import {
   displayUnits,
   displayValue,
   type EvaluationStatus,
+  type FogEntry,
+  type FogKind,
   type ForecastPoint,
   hourLightLevel,
   type LimitMargin,
@@ -254,21 +256,32 @@ function lightSpans(
 // the forecast doesn't cover is unknown, never "no fog".
 export interface FogWords {
   state: 'fog' | 'none' | 'unknown';
-  text: string; // "Patchy fog", "No fog forecast", "Fog forecast unknown"
+  text: string; // "Patchy freezing fog", "No fog forecast", "Fog forecast unknown"
 }
 
-const FOG_COVERAGE: Record<string, string> = {
-  patchy: 'Patchy fog',
-  areas: 'Areas of fog',
-  widespread: 'Widespread fog',
-  isolated: 'Isolated fog',
-  scattered: 'Scattered fog',
-  slight_chance: 'Slight chance of fog',
-  chance: 'Chance of fog',
-  likely: 'Fog likely',
-  definite: 'Fog',
-  unspecified: 'Fog',
+const FOG_KIND: Record<FogKind, string> = {
+  fog: 'fog',
+  freezing_fog: 'freezing fog',
+  ice_fog: 'ice fog',
 };
+
+const FOG_COVERAGE: Record<string, (fog: string) => string> = {
+  patchy: (fog) => `patchy ${fog}`,
+  areas: (fog) => `areas of ${fog}`,
+  widespread: (fog) => `widespread ${fog}`,
+  isolated: (fog) => `isolated ${fog}`,
+  scattered: (fog) => `scattered ${fog}`,
+  slight_chance: (fog) => `slight chance of ${fog}`,
+  chance: (fog) => `chance of ${fog}`,
+  likely: (fog) => `${fog} likely`,
+  definite: (fog) => fog,
+  unspecified: (fog) => fog,
+};
+
+function fogEntryWords({ kind, coverage }: FogEntry): string {
+  const fog = FOG_KIND[kind];
+  return FOG_COVERAGE[coverage]?.(fog) ?? `${fog} (${coverage.replaceAll('_', ' ')})`;
+}
 
 // Air temperature above the dew point, an input to fog (#42). Shown as a number only: the app
 // doesn't turn it into a fog forecast.
@@ -278,10 +291,14 @@ export function dewPointGapWords(gapC: number, unit: 'degC' | 'degF'): string {
   return `${formatNumber(gap, unit)}° above dew point`;
 }
 
-export function fogWords(fog: string | null | undefined): FogWords {
+// Names every kind of fog the hour lists, freezing first (#164). A copy kept from before kinds were
+// sent has only the coverage, which was of plain fog.
+export function fogWords({ fog, fogEntries }: Pick<ForecastPoint, 'fog' | 'fogEntries'>): FogWords {
   if (fog === undefined) return { state: 'unknown', text: 'Fog forecast unknown' };
   if (fog === null) return { state: 'none', text: 'No fog forecast' };
-  return { state: 'fog', text: FOG_COVERAGE[fog] ?? `Fog (${fog.replaceAll('_', ' ')})` };
+  const entries: FogEntry[] = fogEntries ?? [{ kind: 'fog', coverage: fog }];
+  const text = [...new Set(entries.map(fogEntryWords))].join(', ');
+  return { state: 'fog', text: text.charAt(0).toUpperCase() + text.slice(1) };
 }
 
 // The hour's wind for the wind map: which way it blows, and in words. Context only. A missing
@@ -655,7 +672,7 @@ export function meteogramModel(input: MeteogramInput): MeteogramModel {
     time: p.time,
     label: `${dayLabel(p.time, now, timeZone)} ${formatClock(p.time, timeZone)}`,
     light: hourLight(light, i),
-    fog: fogWords(p.fog),
+    fog: fogWords(p),
     wind: windWords(p, displayUnits[units].windSpeed),
   }));
   const firstWindow = windows[0];

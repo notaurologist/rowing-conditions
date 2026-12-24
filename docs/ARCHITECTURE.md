@@ -91,7 +91,8 @@ type Metric =
 interface Reading {
   metric: Metric;
   value: number | null;        // null = source reported no value
-  observedAt: string;          // ISO 8601, UTC
+  observedAt: string;          // ISO 8601, UTC; for a value taken from a forecast, the hour it's for
+  forecastUpdatedAt?: string;  // only for a value taken from a forecast: its update time, which its age is judged by (#164)
   fetchedAt: string;           // ISO 8601, UTC
   source: SourceId;            // e.g. 'usgs', 'nws'
   sourceRef?: string;          // e.g. gauge id 'USGS-01170500'
@@ -111,6 +112,7 @@ interface ForecastPoint {
   values: Partial<Record<Metric, number | null>>;
   provenance: Partial<Record<Metric, ValueProvenance>>;  // absent = no source supplies this metric
   fog?: string | null;         // NWS coverage word ("patchy"), null = no fog forecast, absent = unknown (#42)
+  fogEntries?: { kind: 'freezing_fog' | 'ice_fog' | 'fog', coverage: string }[];  // every fog entry, in this order; `fog` is the first one's coverage (#164)
 }
 
 interface ValueProvenance {
@@ -396,7 +398,7 @@ Routes validate input with `@hono/zod-validator` and answer 400 on invalid input
   daylight: { date, civilDawn, sunrise, sunset, civilDusk }[],
   alerts: { id, event, headline, severity, onset, ends }[],   // ends is null when NWS gives no end
   alertsStatus: { status: 'ok' | 'stale' | 'error', fetchedAt? },   // the alerts request alone (#161)
-  sources: { id, status: 'ok' | 'stale' | 'error', fetchedAt, message? }[]
+  sources: { id, status: 'ok' | 'stale' | 'error', fetchedAt?, message? }[]
 }
 ```
 
@@ -413,7 +415,7 @@ How `getConditions` builds it (`apps/api/src/services/conditions.ts`):
 - **USGS gauges** are linked to NWPS by site number. The stage-and-flow forecast is fetched only when the gauge has one.
 - **`trends`** (#73): for each of flow and gauge height the display gauge reports now, `trendOf` (`packages/core/src/series/trend.ts`) measures from the earliest usable reading in the 3 hours before the latest to the latest. Below 2 hours apart it's `unknown` (`shortHistory`). A USGS gauge's history is its last 4 hours from `getHistory`, one cached call per metric (`usgs:history:<id>:<metric>`); a failure leaves that trend `unknown` (`historyError`) without marking USGS as failed. An NWPS gauge's observations reach back days, so they serve as its history. Rule-set flow gauges get no trend. The web app also shows a trend as unknown when the latest reading is stale. `trends` defaults to `[]`, so a copy kept from before it existed still parses.
 - **`daylight`** covers each local solar date in the window, so it doesn't need a time zone.
-- **`sources`** has one entry per source used: `error` if any call failed with nothing cached, otherwise `stale` if any was served stale, otherwise `ok`. `fetchedAt` is that source's oldest data in the response.
+- **`sources`** has one entry per source used: `error` if any call failed with nothing cached, otherwise `stale` if any was served stale, otherwise `ok`. `fetchedAt` is that source's oldest data in the response. Lookups (the NWS point, cached 30 days, and gauge metadata, cached 7) count toward the status but not toward `fetchedAt`, so a source that supplied only lookups, such as NWPS for a gauge with no forecast, has none (#164).
 - **`alertsStatus`** is the alerts request's own result, so received alerts are shown when another NWS call fails, and a failed request isn't read as no alerts (#161). `stale` means `alerts` is the last list received, from `fetchedAt`. It defaults to `error`, so a copy kept on a device from before it existed still parses.
 - **When every source fails** with nothing cached, the response is still 200 and still valid: empty readings, 48 empty forecast hours, and every source `error`.
 
@@ -462,7 +464,7 @@ Adapter rules:
 - **NWS:**
   - **Requests:** the adapter sends `NWS_USER_AGENT` on every request and retries a 5xx once after a pause. It never retries a 4xx.
   - **Forecast:** grid intervals (`PT3H`, `P1D`, …) are expanded to hours. An hour that no interval covers is `null`, which means missing, not absent. Units are converted from their WMO codes, and a series in an unknown unit is skipped and logged.
-  - **Current weather** follows #19: the nearest station within 30 km whose observation is no more than 2 hours old. Otherwise it's the forecast's current hour, with `basis: 'forecast'`.
+  - **Current weather** follows #19: the nearest station within 30 km whose observation is no more than 2 hours old. Otherwise it's the forecast's current hour, with `basis: 'forecast'`: `observedAt` is the hour and `forecastUpdatedAt` is the grid's update time.
   - **Quality control:** station values that NWS quality control marked rejected (`X`) or questioned (`Q`) are `unreliable`.
   - **Alerts:** times are normalized to UTC. A missing `ends` stays null (`expires` is when the message lapses, so it isn't used), and an unknown severity becomes `Unknown`.
   - **`Alert`** is a schema in `packages/core/src/types/alert.ts`.
@@ -557,8 +559,8 @@ No secrets in code or fixtures.
   - Data that can't be read (bad JSON, no envelope, no migration path, failed validation) is discarded and logged. In a list, only the invalid items are dropped. Data from a newer version is left in place and defaults are used. Reading never throws.
   - Writes are validated first. A failed write (quota, blocked storage) throws to the caller, which must show it.
 - **Current conditions** (`src/features/conditions/`): `conditionRows` turns a `/conditions` response into one row per metric. Water temperature comes first, then flow, gauge height, air temperature, wind, gusts and direction. Water temperature at a gauge that doesn't measure it is left out unless one of the location's rule sets has a water or combined temperature limit, matching the chart (#124).
-  - **Values:** each value is in the chosen units (`displayValue`, `displayUnits`), with its source (USGS gauge, NWS station and distance, or "NWS forecast for this hour") and its observation time in the location's time zone.
-  - **Freshness:** a stale or future-dated reading is flagged in words using core `freshness`, the same rule evaluation uses.
+  - **Values:** each value is in the chosen units (`displayValue`, `displayUnits`), with its source (USGS gauge, NWS station and distance, or "NWS forecast") and its observation time in the location's time zone. A forecast value gives the hour it's for and when the forecast was updated instead ("For 10:00 PM, updated 4:20 PM (6 h ago)"), and is never called observed.
+  - **Freshness:** a stale or future-dated reading is flagged in words using core `freshness`, the same rule evaluation uses. A forecast value is judged by the forecast's update time, not the hour it's for (#164). In a copy kept from before update times were sent, it reads "update time unknown", and is flagged only if the hour itself is past the maximum age.
   - **Qualifiers** are shown in words, and the ones that keep a value out of limits say so.
   - **Gaps say why:** the source reported no value, the gauge doesn't measure it, the location is weather-only, or the source failed.
   - **Calm wind:** NWS reports calm as 0 m/s from 0°, which is shown as "Calm, no direction".
@@ -598,7 +600,7 @@ No secrets in code or fixtures.
     - status spans from the evaluation's periods (dawn to dusk, cut to the minute, so they match the windows), windows (their edges only, no labels), twilight and night from the exact daylight times, and day and hour labels in the location's time zone
     - each hour's light in words ("Daylight", "Twilight, then night"), so light isn't shown by shading alone
   - `Meteogram` draws from the model with visx `scaleLinear`, `LinePath` and `Area`, positioning by percentage so it fits any width without measuring. The space between each series and its limit is filled (Playfair's balance chart): room in `--room`, past the limit in `--over-fill`.
-  - Row labels sit in a left column on wide screens and above their rows below 600 px (a container query). There, the hour chip is hidden. Scale labels move inside the plot's left corners, readouts sit against the plot's edge away from the selected hour, and wrap if longer than the plot, so they never run off it, and the readout's hour and light get their own line so the page doesn't reflow as it changes.
+  - Row labels sit in a left column on wide screens and above their rows below 600 px (a container query). There, the hour chip is hidden. Scale labels move inside the plot's left corners, readouts sit against the plot's edge away from the selected hour, and wrap if longer than the plot, so they never run off it, and the readout's hour, light and fog get their own two lines, so long text wraps and the page doesn't reflow as it changes.
   - **Readout:** a pointer layer and a range input (for keyboard and touch) choose the hour, shown with its light. It starts at the next window.
   - Each row's readout sits above the selected point, or below it near the row's top. If that would cover a limit's label, it moves to the other side when that side covers none and stays clear of the wind arrows and, on the left, the scale numbers (`readoutPlacement.ts`, #123).
   - **Rule sets:** one status strip per attached rule set, in the location's order, each evaluated for its chosen boat class. Only the selected rule set's limits, fills and windows are drawn in the rows, and its strip says "drawn below". Each strip has no words on screen; its `aria-label` lists the spans in words for screen readers.

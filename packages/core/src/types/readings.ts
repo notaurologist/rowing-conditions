@@ -14,7 +14,10 @@ export const Reading = z
   .object({
     metric: Metric,
     value: z.number().nullable(), // null = the source reported no value
-    observedAt: UtcTime,
+    observedAt: UtcTime, // for a value taken from a forecast, the hour it's for
+    // For a value taken from a forecast: when the forecast was updated, which is what its age is
+    // judged by (#164). Absent on measurements, and on copies kept from before it existed.
+    forecastUpdatedAt: UtcTime.optional(),
     fetchedAt: UtcTime,
     source: SourceId,
     sourceRef: z.string().min(1).optional(),
@@ -50,6 +53,14 @@ export const ValueProvenance = z.object({
 });
 export type ValueProvenance = z.infer<typeof ValueProvenance>;
 
+// The kinds of fog NWS names, the freezing one first so an hour with several leads with it (#164).
+export const FogKind = z.enum(['freezing_fog', 'ice_fog', 'fog']);
+export type FogKind = z.infer<typeof FogKind>;
+
+// One fog entry for an hour: its kind, and NWS's coverage word ("patchy"), or "unspecified".
+export const FogEntry = z.object({ kind: FogKind, coverage: z.string().min(1) });
+export type FogEntry = z.infer<typeof FogEntry>;
+
 export const ForecastPoint = z
   .object({
     time: UtcTime, // start of the hour
@@ -58,6 +69,9 @@ export const ForecastPoint = z
     // The NWS forecaster's fog call for the hour, as context only (#42): its coverage word, such as
     // "patchy" or "areas"; null when NWS forecasts no fog; absent when the forecast doesn't say.
     fog: z.string().min(1).nullable().optional(),
+    // Every fog entry for the hour, in FogKind order; `fog` is the first one's coverage. Absent when
+    // there's none, and on copies kept from before kinds were read, where the kind isn't known.
+    fogEntries: z.array(FogEntry).min(1).optional(),
   })
   .superRefine((point, ctx) => {
     const time = new Date(point.time);

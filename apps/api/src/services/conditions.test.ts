@@ -539,9 +539,72 @@ describe('getConditions with failures', () => {
   it("reports a source's oldest data as its fetch time", async () => {
     const first = clock.toISOString();
     await conditions();
-    clock = new Date(clock.getTime() + 40 * 60_000); // forecast expired; the point lookup has not
+    clock = new Date(clock.getTime() + 15 * 60_000); // current weather expired; the forecast has not
     const r = await conditions();
     expect(r.sources.find((s) => s.id === 'nws')?.fetchedAt).toBe(first);
+  });
+
+  describe('lookups do not age a source (#164)', () => {
+    const source = (r: ConditionsResponse, id: string) => r.sources.find((s) => s.id === id);
+
+    it('leaves the point lookup and gauge metadata out of the fetch time', async () => {
+      await conditions();
+      clock = new Date(clock.getTime() + 3 * 24 * HOUR); // the lookups are still cached
+      vi.clearAllMocks();
+      const r = await conditions();
+      expect(deps.nws.getPoint).not.toHaveBeenCalled();
+      expect(deps.usgs.getGauge).not.toHaveBeenCalled();
+      expect(deps.nwps.getGauge).not.toHaveBeenCalled();
+      const now = clock.toISOString();
+      expect(r.sources).toEqual([
+        { id: 'usgs', status: 'ok', fetchedAt: now },
+        { id: 'nwps', status: 'ok', fetchedAt: now },
+        { id: 'nws', status: 'ok', fetchedAt: now },
+      ]);
+    });
+
+    it('gives the age of the data, not of a 20-day-old point lookup, when current weather fails', async () => {
+      await conditions();
+      clock = new Date(clock.getTime() + 20 * 24 * HOUR);
+      const fetched = clock.toISOString();
+      await conditions();
+      clock = new Date(clock.getTime() + 11 * 60_000); // past the current weather TTL
+      vi.mocked(deps.nws.getCurrent).mockResolvedValue(fail('nws'));
+      expect(source(await conditions(), 'nws')).toEqual({
+        id: 'nws',
+        status: 'stale',
+        fetchedAt: fetched,
+        message: 'nws timed out',
+      });
+    });
+
+    it('still counts a failed lookup toward the status', async () => {
+      vi.mocked(deps.usgs.getGauge).mockResolvedValue(fail('usgs'));
+      const r = await conditions();
+      expect(source(r, 'usgs')).toEqual({
+        id: 'usgs',
+        status: 'error',
+        fetchedAt: clock.toISOString(),
+        message: 'usgs timed out',
+      });
+    });
+
+    it('still counts a lookup served stale toward the status, without its age', async () => {
+      await conditions();
+      clock = new Date(clock.getTime() + 8 * 24 * HOUR); // past the metadata TTL
+      vi.mocked(deps.usgs.getGauge).mockResolvedValue(fail('usgs'));
+      expect(source(await conditions(), 'usgs')).toMatchObject({
+        status: 'stale',
+        fetchedAt: clock.toISOString(),
+      });
+    });
+
+    it('gives no fetch time to a source that supplied only lookups', async () => {
+      vi.mocked(deps.nwps.getGauge).mockResolvedValue(ok({ ...mntm3, hasFlowForecast: false }));
+      const r = await conditions();
+      expect(source(r, 'nwps')).toEqual({ id: 'nwps', status: 'ok' });
+      expect(ConditionsResponse.safeParse(r).success).toBe(true);
+    });
   });
 
   it('returns an empty but valid response when every source fails with nothing cached', async () => {
@@ -695,6 +758,18 @@ describe('getConditions: fog (#42)', () => {
     expect(r.forecast[2]?.fog).toBeNull();
     expect(r.forecast[5]).not.toHaveProperty('fog');
     expect(ConditionsResponse.parse(r).forecast[1]?.fog).toBe('patchy');
+  });
+
+  it('carries the kinds of fog through, and from the cache (#164)', async () => {
+    const fogEntries: ForecastPoint['fogEntries'] = [{ kind: 'freezing_fog', coverage: 'patchy' }];
+    vi.mocked(deps.nws.getHourlyForecast).mockImplementation(async (_lat, _lon, hours: number) =>
+      ok(weather(hours).map((p, i) => (i === 1 ? { ...p, fog: 'patchy', fogEntries } : p))),
+    );
+    for (const r of [await conditions(), await conditions()]) {
+      expect(ConditionsResponse.parse(r).forecast[1]?.fogEntries).toEqual(fogEntries);
+      expect(r.forecast[2]).not.toHaveProperty('fogEntries');
+    }
+    expect(deps.nws.getHourlyForecast).toHaveBeenCalledTimes(1);
   });
 });
 

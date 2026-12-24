@@ -775,9 +775,12 @@
     margin-top: 18px;
   }
 
-  /* The hour and its light get their own line, so readout text of any length never reflows the page. */
+  /* The hour, its light and its fog get their own two lines, so text that wraps isn't cut off
+     and doesn't reflow the page as the hour changes (#164). */
   .mg-scrub-time {
     flex-basis: 100%;
+    min-height: 2lh;
+    white-space: normal;
     margin-left: 0;
     text-align: left;
   }

@@ -9,7 +9,9 @@ import { ForecastPoint, Reading } from './readings.ts';
 export const SourceStatus = z.object({
   id: SourceId,
   status: z.enum(['ok', 'stale', 'error']),
-  fetchedAt: UtcTime.optional(), // the oldest data from this source in the response
+  // The oldest data from this source in the response. Lookups such as gauge metadata don't count
+  // (#164), so it's absent when they are all the source supplied.
+  fetchedAt: UtcTime.optional(),
   message: z.string().optional(),
 });
 export type SourceStatus = z.infer<typeof SourceStatus>;
