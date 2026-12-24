@@ -221,3 +221,110 @@ describe('summaryModel degrees of certainty (decision 0020)', () => {
     );
   });
 });
+
+describe('summaryModel window endings (#167)', () => {
+  const DOUBT = 'The flow forecast doesn’t match the gauge.';
+  const asOf = '2026-10-26T12:15:00.000Z';
+  const flowOnly: RuleSet = { ...clubA, thresholds: clubA.thresholds.slice(0, 1) };
+
+  // One letter per hour from the recording's first, 8 AM: within, probably within, outside or
+  // unknown. The last letter carries on to the end of the forecast.
+  function flowing(spans: string): Conditions {
+    const conditions = structuredClone(montague) as Conditions;
+    for (const [i, p] of conditions.forecast.entries()) {
+      const letter = spans[i] ?? spans.at(-1);
+      const forecast = { kind: 'forecast', asOf, source: 'nwps' } as const;
+      const withheld = { kind: 'observation', asOf, source: 'usgs' } as const;
+      p.values.flow =
+        letter === 'W' || letter === 'O'
+          ? toInternal('flow', letter === 'W' ? 2000 : 4000, 'cfs')
+          : null;
+      p.provenance.flow =
+        letter === 'P'
+          ? {
+              ...withheld,
+              withheld: 'forecastDisagrees',
+              setAside: { value: toInternal('flow', 2000, 'cfs'), asOf },
+            }
+          : letter === 'U'
+            ? { ...withheld, withheld: 'noForecast' }
+            : forecast;
+    }
+    return conditions;
+  }
+  const says = (spans: string, now = NOW) => {
+    const s = summary(flowOnly, { conditions: flowing(spans), now });
+    expect(s.caveat).toBe('Forecasts can be wrong. Check conditions on the water before you go.');
+    expect(`${s.headline} ${s.detail.join(' ')}`).not.toMatch(/safe|go out|no go|good to go/i);
+    return [s.headline, ...s.detail];
+  };
+
+  it.each([
+    // Under way now
+    ['outside', 'WWO', ['Within limits now, until 10 AM']],
+    ['probable', 'WPPPPPO', ['Within limits now, probably until 2 PM', DOUBT]],
+    ['unknown', 'WWU', ['Within limits now, unknown after 10 AM']],
+    [
+      'probable, unknown',
+      'WPPPPPU',
+      ['Within limits now, probably until 2 PM, then unknown', DOUBT],
+    ],
+    ['probable, within', 'WPPWWO', ['Within limits now, probably until 1 PM', DOUBT]],
+    ['dusk', 'W', ['Within limits now, until 6:20 PM']],
+    ['probable, dusk', 'WP', ['Within limits now, probably until 6:20 PM', DOUBT]],
+    // Later
+    ['outside', 'OOWWO', ['Within limits today, 10 AM to 12 PM']],
+    ['probable', 'OOWWPPO', ['Within limits today, 10 AM to 12 PM, probably until 2 PM', DOUBT]],
+    ['unknown', 'OOWWU', ['Within limits today, 10 AM to 12 PM, then unknown']],
+    [
+      'probable, unknown',
+      'OOWWPPU',
+      ['Within limits today, 10 AM to 12 PM, probably until 2 PM, then unknown', DOUBT],
+    ],
+  ])('within, then %s (%s)', (_, spans, expected) => {
+    expect(says(spans)).toEqual(expected);
+  });
+
+  it.each([
+    ['PPO', 'Probably within limits now, until 10 AM'],
+    ['PPU', 'Probably within limits now, unknown after 10 AM'],
+    ['OOPPO', 'Probably within limits today, 10 AM to 12 PM'],
+    ['OOPPU', 'Probably within limits today, 10 AM to 12 PM, then unknown'],
+  ])('a probable window (%s)', (spans, expected) => {
+    expect(says(spans)).toEqual([expected, DOUBT]);
+  });
+
+  it('says a window at the end of the forecast stops because the forecast does', () => {
+    // The recording's 48 hours end at 8 AM on Wednesday, in daylight.
+    const tuesdayNight = '2026-10-28T01:00:00.000Z';
+    const wednesday = '2026-10-28T11:15:00.000Z';
+    const conditions = flowing('W');
+    for (const p of conditions.forecast) {
+      if (p.provenance.flow) p.provenance.flow.asOf = '2026-10-28T00:00:00.000Z';
+    }
+    const at = (now: string) => summary(flowOnly, { conditions, now }).headline;
+    expect(at(tuesdayNight)).toBe(
+      'Within limits tomorrow, 6:51 AM to 8 AM, when the forecast ends',
+    );
+    expect(at(wednesday)).toBe('Within limits now, until 8 AM, when the forecast ends');
+  });
+
+  it('ends another rule set’s sentence the same way, with the reason if it isn’t given above', () => {
+    const conditions = flowing('WPPPPPU');
+    const strict = structuredClone(flowOnly);
+    if (strict.thresholds[0]) strict.thresholds[0].value = toInternal('flow', 1000, 'cfs');
+    const clubB: RuleSet = { ...flowOnly, id: 'rs-b', name: 'Club B' };
+    const othersFor = (selected: RuleSet) => {
+      const all = [selected, clubB].map((r) => evaluateLocation(conditions, location, r, NOW));
+      return summaryModel({
+        conditions,
+        evaluated: all[0] ?? null,
+        alongside: all.flatMap((x) => x ?? []),
+        now: NOW,
+      }).others;
+    };
+    const sentence = 'Within Club B’s limits now, probably until 2 PM, then unknown.';
+    expect(othersFor(flowOnly)).toEqual([sentence]);
+    expect(othersFor(strict)).toEqual([`${sentence} ${DOUBT}`]);
+  });
+});

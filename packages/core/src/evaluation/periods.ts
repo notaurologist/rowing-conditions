@@ -171,3 +171,63 @@ export function nextWindow(
       : undefined;
   return { window, ...(before ? { before } : {}), ...(following ? { following } : {}) };
 }
+
+export interface WindowOutlook {
+  window: Period; // the next within window, or the next probable one when no hour is within
+  // Set when probable hours follow a within window directly: when hours that are within or
+  // probably within stop.
+  probablyUntil?: string;
+  // What comes straight after those hours, when it isn't a limit reached or the end of the rowing
+  // day: hours nobody knows about, or the end of the forecast.
+  afterwards?: 'unknown' | 'forecastEnd';
+  doubts: Extract<PeriodReason, { kind: 'doubtful' }>[]; // why any of it is only probable
+}
+
+/**
+ * The next window and how it ends, so an answer can say when its end is only where certainty
+ * stops (#167). `hours` are the evaluated hours the periods came from.
+ */
+export function windowOutlook(
+  periods: readonly Period[],
+  hours: readonly HourResult[],
+  now: string,
+): WindowOutlook | null {
+  // A within window first; failing that, a probable one (decision 0020).
+  const window = (nextWindow(periods, now) ?? nextWindow(periods, now, 'probablyWithin'))?.window;
+  if (!window) return null;
+
+  // Follow the periods that touch: night and missing hours break the run.
+  const run = [window];
+  let last = window;
+  let next: Period | undefined;
+  for (const period of periods.slice(periods.indexOf(window) + 1)) {
+    if (period.start !== last.end) break;
+    if (period.status !== 'within' && period.status !== 'probablyWithin') {
+      next = period;
+      break;
+    }
+    run.push(period);
+    last = period;
+  }
+
+  const afterwards = next
+    ? next.status === 'unknown'
+      ? 'unknown'
+      : undefined
+    : dataEnd(hours, last);
+  return {
+    window,
+    ...(last === window ? {} : { probablyUntil: last.end }),
+    ...(afterwards ? { afterwards } : {}),
+    doubts: run.flatMap((p) => p.reasons.filter((r) => r.kind === 'doubtful')),
+  };
+}
+
+// Whether a period with nothing straight after it stops because the hours do. One cut at the edge
+// of the rowing day ends partway through an hour, or has a dark hour after it.
+function dataEnd(hours: readonly HourResult[], { end }: Period): WindowOutlook['afterwards'] {
+  const endMs = Date.parse(end);
+  const times = hours.map((h) => Date.parse(h.time));
+  if (!times.includes(endMs - HOUR) || times.includes(endMs)) return undefined;
+  return times.some((t) => t > endMs) ? 'unknown' : 'forecastEnd';
+}

@@ -234,6 +234,7 @@ The code is in `packages/core/src/evaluation/evaluate.ts`.
   - Edges are cut to the minute at the rule set's daylight window, or at civil dawn and dusk (`civilDaylightSpan`), so a period never runs into the dark.
   - Each non-within period carries its reasons: the worst value against each limit that failed, with how many hours failed it, and each unknown metric and reason.
   - `nextWindow` returns the first within period not yet over, the period under way now if the window is later, and the next period that isn't within ("what follows"). A within period tomorrow morning isn't a change.
+  - `windowOutlook(periods, hours, now)` picks the window for the answer (the next within one, or the next probable one when there is none) and says how it ends (#167). It follows only periods that touch the window: `probablyUntil` is where directly following probable hours stop, and `afterwards` is `unknown` when unknown or missing hours come next, or `forecastEnd` when the forecast stops during the rowing day. A limit reached, or the end of the rowing day, sets neither.
 - `isRowingHour` (rowing hours, below) is in `windows.ts` and shared by `findLimitingFactor` and `findPeriods`.
 - `findLimitingFactor(input, timeline) → { metric, reason: 'mostHoursOutside' | 'leastHeadroom', hoursOutside, headroom } | null`
   - It takes the same `input` given to `evaluateTimeline`, plus that call's result. Because of that, it ranks against the same flow series evaluation used, including a rule set's named gauge (`forecastForRuleSet`). It's in `packages/core/src/evaluation/limitingFactor.ts`.
@@ -592,7 +593,12 @@ No secrets in code or fixtures.
 - **Main screen order** for a location, all from one evaluation (`evaluateLocation`):
   - **The summary** (`src/features/summary/`). `summaryModel` writes:
     - **The answer as the page's `<h1>`:** the next window ("Within limits today, 2 PM to 6:20 PM"), "now, until …", or "No hours within limits from dawn to dusk in the next 48 hours". The selected rule set is named in the line above, so the headline doesn't repeat it; the sentences for other attached rule sets name theirs.
-    - **For a probable window only:** one line saying why ("The flow forecast doesn't match the gauge.", decision 0020).
+    - **How the window ends** (`windowOutlook`, #167). An end where a limit is reached, or at dusk, is stated plainly. Any other end says what it is:
+      - Probable hours next: "Within limits now, probably until 2 PM", or "Within limits today, 10 AM to 12 PM, probably until 2 PM".
+      - Unknown hours next: "Within limits now, unknown after 10 AM", or "Within limits today, 10 AM to 12 PM, then unknown".
+      - Both: "Within limits now, probably until 2 PM, then unknown".
+      - The forecast stops: "Within limits now, until 8 AM, when the forecast ends".
+    - **When any part of that is only probable:** one line saying why ("The flow forecast doesn't match the gauge.", decision 0020). Another rule set's sentence carries it when the line isn't already there.
     - **The caveat** that forecasts can be wrong, with every answer.
   - **The meteogram.**
   - **Current conditions.**
